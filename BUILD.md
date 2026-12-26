@@ -54,7 +54,7 @@ $cecil = 'C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Exte
 online/
 ├── catalog-v1.json
 ├── packages-v1/
-│   ├── stronghold/1.0.0.zip
+│   ├── stronghold/1.0.1.zip
 │   ├── training/1.0.0.zip
 │   └── deeprecognition/1.0.0.zip
 └── runtimes/1.0.0/

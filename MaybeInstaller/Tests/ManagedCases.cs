@@ -70,6 +70,25 @@ internal static class ManagedCases
                 "standalone package "+entry.Id);
         }
         var version=Read(a).Version;
+        // A published catalog retains the earlier release for in-place upgrades.
+        var badge=Pick(a).Entry;
+        var prior=badge.Releases.Where(r=>r!=badge.Latest && r.Manifest.Builds!.Contains(version))
+            .MaxBy(r=>Version.Parse(r.Manifest.Version));
+        if(prior!=null)
+        {
+            var previous=new Plugin(badge with {Releases=[prior]},prior,store);
+            var clean=previous.Read(root);
+            await ManagedPlan.Create(previous,clean,Operation.Install).Fetch();
+            previous.Apply(clean,Operation.Install);
+            Check(Read(a).State==Mode.Upgrade && Read(a).Receipt?.Version==prior.Manifest.Version,
+                "detect existing badge mode installation");
+            var before=Binaries();
+            await Apply(a,Operation.Update);
+            Check(Read(a).State==Mode.Installed && Read(a).Receipt?.Version==badge.Latest.Manifest.Version &&
+                before==Binaries(),"badge mode update reuses existing runtime");
+            await Apply(a,Operation.Uninstall);
+            Restored();
+        }
         var provider=store.Current!.Runtimes!.Single(r=>r.Host.Version==version);
         var runtime=store.RuntimePath(provider);
         await Apply(a,Operation.Install,55);
@@ -157,7 +176,7 @@ internal static class ManagedCases
         var pending=ManagedPlan.Create(plugin,status,Operation.Install);
         await pending.Fetch();
         await pending.Fetch();
-        Check(http.Requests.SequenceEqual(new[]{"catalog-v1.json","runtimes/1.0.0/"+version+".zip","packages-v1/stronghold/1.0.0.zip"}),
+        Check(http.Requests.SequenceEqual(new[]{"catalog-v1.json","runtimes/1.0.0/"+version+".zip",$"packages-v1/stronghold/{entryA.Latest.Manifest.Version}.zip"}),
               "offline HTTP fixture fetches one host only and reuses cache");
     }
 

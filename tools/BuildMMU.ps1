@@ -31,7 +31,8 @@ $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot/..").Path
 $Stage=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Stage)
 $Output=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
-$hosts=(Get-Content -LiteralPath "$root/manifest.json" -Raw | ConvertFrom-Json).Hosts
+$manifest=Get-Content -LiteralPath "$root/manifest.json" -Raw | ConvertFrom-Json
+$hosts=$manifest.Hosts
 if (!$Versions) { $Versions=$hosts.Version }
 if ($PackOnly -and $BuildModulesOnly) { throw 'Cannot combine PackOnly and BuildModulesOnly' }
 if (!$PackOnly) {
@@ -46,8 +47,9 @@ if (!$PackOnly) {
         $deps=(Resolve-Path -LiteralPath $deps).Path
         $dir=New-Item -ItemType Directory -Path "$Stage/$version" -Force
         foreach ($project in 'SharedGui','Stronghold','TrainingPlanner','DeepRecognition') {
+            $moduleVersion=if ($project -eq 'Stronghold') { $manifest.Version } else { '1.0.0' }
             dotnet build "$root/$project/$project.csproj" -c Release --artifacts-path "$dir/build" -o "$dir/$project" `
-                "-p:MaaPath=$src" "-p:ExternalDir=$deps" -p:Version=1.0.0 `
+                "-p:MaaPath=$src" "-p:ExternalDir=$deps" "-p:Version=$moduleVersion" `
                 -p:IncludeSourceRevisionInInformationalVersion=false --no-incremental -v:q
             if ($LASTEXITCODE) { throw "$project build failed for $version" }
         }

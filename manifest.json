@@ -1,6 +1,6 @@
 {
   "Id": "stronghold",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "Hosts": [
     {
       "Version": "6.23.5",

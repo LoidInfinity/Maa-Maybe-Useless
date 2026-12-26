@@ -95,6 +95,8 @@ static class RuntimeTest
             attach.Invoke(null,[userData]);
         }
         Check(group.Children.Count==(deep?2:1),"deep panel registration");
+        var app=new System.Windows.Application();
+        RuntimeHelpers.RunClassConstructor(maa.GetType("MaaWpfGui.Helper.LocalizationHelper",true)!.TypeHandle);
         if(deep)
         {
             var section=(StackPanel)group.Children[1];
@@ -109,8 +111,6 @@ static class RuntimeTest
 
             // Exercise the patched constructor and its actual event wiring without
             // starting the host, the device or any user's update tasks.
-            var app=new System.Windows.Application();
-            RuntimeHelpers.RunClassConstructor(maa.GetType("MaaWpfGui.Helper.LocalizationHelper",true)!.TypeHandle);
             var control=(UserControl)Activator.CreateInstance(
                 maa.GetType("MaaWpfGui.Views.UserControl.TaskQueue.UserDataUpdateTaskUserControl",true)!)!;
             var actual=(StackPanel)((StackPanel)control.Content).Children[0];
@@ -129,13 +129,39 @@ static class RuntimeTest
             using var report=JsonDocument.Parse(File.ReadAllBytes(Directory.GetFiles(reports,"*.json").Single()));
             var op=report.RootElement.GetProperty("operators")[0];
             Check(op.GetProperty("level").GetInt32()==42 && !op.TryGetProperty("potential",out _),"selective callback");
-            app.Shutdown();
         }
         var modes=bridge.GetMethod("Modes")!;
-        var array=Array.CreateInstance(modes.ReturnType.GetElementType()!,2);
+        var itemType=modes.ReturnType.GetElementType()!;
+        var array=Array.CreateInstance(itemType,2);
+        array.SetValue(Activator.CreateInstance(itemType,"badge","Toolbox.MiniGame.StrongholdProtocol.Mode.Badge"),0);
+        array.SetValue(Activator.CreateInstance(itemType,"score","Toolbox.MiniGame.StrongholdProtocol.Mode.Score"),1);
         var entries=(Array)modes.Invoke(null,[array])!;
         Check(entries.Length==(strong?3:2),"mode list");
+        Check(Equals(entries.GetValue(1),array.GetValue(1)),"score mode unchanged");
         var mode="badge_independent";
+        var hint=bridge.GetMethod("Hint")!;
+        foreach(var key in new[]{"badge","score"})
+            Check((string)hint.Invoke(null,["original",key])! == "original","stock help unchanged");
+        var help=(string)hint.Invoke(null,["original",mode])!;
+        if(strong)
+        {
+            var listType=maa.GetType("MaaWpfGui.Utilities.ValueType.LocalizedObservableList`1",true)!.MakeGenericType(typeof(string));
+            var list=Activator.CreateInstance(listType,[entries])!;
+            listType.GetMethod("RefreshLocalization")!.Invoke(list,null);
+            var items=(System.Collections.IList)listType.GetProperty("Items")!.GetValue(list)!;
+            void Label(int i,string key,string display)
+            {
+                var item=items[i]!;
+                Check(Equals(item.GetType().GetProperty("Value")!.GetValue(item),key) &&
+                      Equals(item.GetType().GetProperty("Display")!.GetValue(item),display),display);
+            }
+            Label(0,"badge","刷角标（极速模拟）");
+            Label(2,mode,"刷角标（独立模拟）");
+            Check(help.Contains("回合数更少") && help.Contains("先刷完极速模拟") &&
+                  help.Contains("再用独立模拟") && help.Contains("只累计胜局"),"independent help");
+        }
+        else Check(help=="original" && Equals(entries.GetValue(0),array.GetValue(0)),"stock fallback");
+        app.Shutdown();
         var isBadge=(bool)bridge.GetMethod("IsBadge")!.Invoke(null,[false,mode])!;
         Check(isBadge==strong,"badge flag");
         object?[] selected=[mode];
