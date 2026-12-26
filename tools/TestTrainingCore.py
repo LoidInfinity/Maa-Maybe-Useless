@@ -24,9 +24,9 @@ for n in range(3):
     assert "MiniGame@MaterialSynthesis@Workshop" in tasks[f"OperProgress@MasteryMaterial{n}JumpProcessing"]["next"]
 assert "InfrastTrainingMasterybusy" in tasks["InfrastTrainingConfirm"]["next"]
 exe = None if args.version else hashlib.sha256((maa/"MAA.exe").read_bytes()).hexdigest().upper()
-host,core,_=core_package(store,"training",version=args.version,exe=exe)
-if args.version: print("Resources",maa.name)
 logs = Path(tempfile.mkdtemp(prefix="mmu-training-"))
+host,core,_=core_package(store,"training",version=args.version,exe=exe,assets=logs)
+if args.version: print("Resources",maa.name)
 lib = maa/"MaaCore.dll"
 expected = host["StockCore"]
 if args.mode=="shared":
@@ -52,6 +52,19 @@ with os.add_dll_directory(str(maa)):
         update=function("SetTaskParams",num,ptr,num,text)
         if args.mode=="shared":
             append=function("AppendTask",num,ptr,text,text)
+            recovery=logs/"Recovery"
+            graph=json.loads((recovery/"resource/tasks/MMUTrainingReturn.json").read_bytes())
+            start="OperProgress@ReturnToMasteryPage"
+            def check_route(name,seen):
+                if name=="OperProgress@MasteryPage": return
+                assert name not in seen and (name==start or name.startswith("MMUTraining")), name
+                for child in graph[name]["next"]: check_route(child,seen|{name})
+            check_route(start,set())
+            assert graph[start]["action"]=="DoNothing"
+            assert function("LoadResource",num,text)(str(recovery).encode())
+            for name in graph:
+                assert append(obj,b"Custom",json.dumps(dict(task_names=[name])).encode())>0,name
+            print("OK packaged recovery graph resolves without a back loop")
             for kind,params in [(b"Infrast",{"facility":["Training"], "continue_training":True}),
                                 (b"OperProgress",{"plans":sample["plans"]})]:
                 assert append(obj,kind,json.dumps(params,ensure_ascii=False).encode())>0

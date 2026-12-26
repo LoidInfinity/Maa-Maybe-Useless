@@ -33,6 +33,7 @@ $Stage=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($
 $Output=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 $manifest=Get-Content -LiteralPath "$root/manifest.json" -Raw | ConvertFrom-Json
 $hosts=$manifest.Hosts
+$training=Get-Content -LiteralPath "$root/tools/training.json" -Raw | ConvertFrom-Json
 if (!$Versions) { $Versions=$hosts.Version }
 if ($PackOnly -and $BuildModulesOnly) { throw 'Cannot combine PackOnly and BuildModulesOnly' }
 if (!$PackOnly) {
@@ -47,7 +48,11 @@ if (!$PackOnly) {
         $deps=(Resolve-Path -LiteralPath $deps).Path
         $dir=New-Item -ItemType Directory -Path "$Stage/$version" -Force
         foreach ($project in 'SharedGui','Stronghold','TrainingPlanner','DeepRecognition') {
-            $moduleVersion=if ($project -eq 'Stronghold') { $manifest.Version } else { '1.0.0' }
+            $moduleVersion=switch ($project) {
+                'Stronghold' { $manifest.Version }
+                'TrainingPlanner' { $training.Version }
+                default { '1.0.0' }
+            }
             dotnet build "$root/$project/$project.csproj" -c Release --artifacts-path "$dir/build" -o "$dir/$project" `
                 "-p:MaaPath=$src" "-p:ExternalDir=$deps" "-p:Version=$moduleVersion" `
                 -p:IncludeSourceRevisionInInformationalVersion=false --no-incremental -v:q

@@ -119,11 +119,14 @@ def bootstrap(stage,versions=None):
     for key,project,assembly,hooks,marker in modules:
         info=json.loads((root/"tools"/(key+".json")).read_bytes())
         if info["Id"]!=key: raise ValueError("Unexpected plugin id for "+key)
-        version=spec["Version"] if key==spec["Id"] else "1.0.0"
+        version=spec["Version"] if key==spec["Id"] else info.get("Version","1.0.0")
         meta=dict(info,Version=version,Builds=builds,Extension=dict(Api=1,Hooks=hooks,Assembly=assembly),
                   Runtime=dict(Minimum="1.0.0",Features=FEATURES[key]),
                   Baseline=spec["Baseline"] if key=="stronghold" else {})
         assets=stronghold_assets(root,spec["Resources"]) if key=="stronghold" else {}
+        if key=="training":
+            path="Recovery/resource/tasks/MMUTrainingReturn.json"
+            assets[path]=(root/project/path).read_bytes()
         for build in builds:
             module=(stage/build/project/(assembly+".dll")).read_bytes()
             if marker.encode("utf-16-le") not in module:

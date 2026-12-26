@@ -71,22 +71,25 @@ internal static class ManagedCases
         }
         var version=Read(a).Version;
         // A published catalog retains the earlier release for in-place upgrades.
-        var badge=Pick(a).Entry;
-        var prior=badge.Releases.Where(r=>r!=badge.Latest && r.Manifest.Builds!.Contains(version))
-            .MaxBy(r=>Version.Parse(r.Manifest.Version));
-        if(prior!=null)
+        foreach (var id in new[]{a,b})
         {
-            var previous=new Plugin(badge with {Releases=[prior]},prior,store);
+            var entry=Pick(id).Entry;
+            var prior=entry.Releases.Where(r=>r!=entry.Latest && r.Manifest.Builds!.Contains(version))
+                .MaxBy(r=>Version.Parse(r.Manifest.Version));
+            if(prior==null) continue;
+            var previous=new Plugin(entry with {Releases=[prior]},prior,store);
             var clean=previous.Read(root);
             await ManagedPlan.Create(previous,clean,Operation.Install).Fetch();
             previous.Apply(clean,Operation.Install);
-            Check(Read(a).State==Mode.Upgrade && Read(a).Receipt?.Version==prior.Manifest.Version,
-                "detect existing badge mode installation");
+            Check(Read(id).State==Mode.Upgrade && Read(id).Receipt?.Version==prior.Manifest.Version,
+                $"detect existing {id} installation");
             var before=Binaries();
-            await Apply(a,Operation.Update);
-            Check(Read(a).State==Mode.Installed && Read(a).Receipt?.Version==badge.Latest.Manifest.Version &&
-                before==Binaries(),"badge mode update reuses existing runtime");
-            await Apply(a,Operation.Uninstall);
+            await Apply(id,Operation.Update);
+            Check(Read(id).State==Mode.Installed && Read(id).Receipt?.Version==entry.Latest.Manifest.Version &&
+                before==Binaries(),$"{id} update reuses existing runtime");
+            if(id==b) Check(File.Exists(In(Folder+"/training/Recovery/resource/tasks/MMUTrainingReturn.json")),
+                "recovery task installed under training");
+            await Apply(id,Operation.Uninstall);
             Restored();
         }
         var provider=store.Current!.Runtimes!.Single(r=>r.Host.Version==version);
@@ -130,13 +133,14 @@ internal static class ManagedCases
         Check(aBefore==Instance(a) && bBefore==Instance(b) && cBefore==Instance(c),"repair runtime only");
         File.WriteAllText(In(Folder+"/training/docs/version.txt"),"edited");
         await Apply(b,Operation.Repair);
-        Check(File.ReadAllText(In(Folder+"/training/docs/version.txt"))=="1.0.1","repair module only");
+        Check(File.ReadAllText(In(Folder+"/training/docs/version.txt"))=="1.0.2","repair module only");
         foreach(var name in new[]{b,a,c}) await Apply(name,Operation.Uninstall);
         Restored();
         Open("catalog");
         await Apply(b,Operation.Install);
         await Apply(a,Operation.Install);
         aBefore=Instance(a);
+        var installedTraining=Read(b).Receipt!.Version;
         Open("collision");
         Check(Read(c).State==Mode.Conflict && Read(c).Message.Contains("stronghold.mode"),"exclusive hook conflict");
         Open("required");
@@ -149,7 +153,7 @@ internal static class ManagedCases
         catch(InvalidDataException){ Check(bin==Binaries(),"corrupted runtime rejected before write"); }
         File.WriteAllBytes(package,data);
         await Apply(b,Operation.Update,70);
-        Check(Read(b).Runtime?.Current=="1.0.0" && Read(b).Receipt?.Version=="1.0.0","combined update rollback");
+        Check(Read(b).Runtime?.Current=="1.0.0" && Read(b).Receipt?.Version==installedTraining,"combined update rollback");
         await Apply(b,Operation.Update);
         Check(Read(b).Runtime?.Current=="1.1.0" && Read(b).Receipt?.Version=="1.1.0" && Instance(a)==aBefore,
               "auto-upgrade environment only when required, peer untouched");

@@ -19,7 +19,7 @@ def fixtures(store,output,alternate):
             with path.open("xb") as s: s.write(blob)
     def update(ver,minimum,features="training.synthesis"):
         p=next(p for p in data["Plugins"] if p["Id"]=="training")
-        m=p["Releases"][0]["Manifest"]
+        m=p["Releases"][-1]["Manifest"]
         with ZipFile(output/"packages-v1/training"/(m["Version"]+".zip")) as z:
             assets={k:z.read("assets/"+k) for k in m["Resources"]}
         assets["docs/version.txt"]=ver.encode()
@@ -27,7 +27,7 @@ def fixtures(store,output,alternate):
         add_plugin(data,out,dict(p,**{k:v for k,v in m.items() if k!="Id"}) |
                    dict(Version=ver,Runtime=dict(Minimum=minimum,Features=features)),assets)
         append(out)
-    update("1.0.1","1.0.0")
+    update("1.0.2","1.0.0")
     snapshot("module")
     for build in source["Runtimes"]:
         host=build["Host"]

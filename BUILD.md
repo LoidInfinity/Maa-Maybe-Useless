@@ -55,7 +55,7 @@ online/
 ├── catalog-v1.json
 ├── packages-v1/
 │   ├── stronghold/1.0.1.zip
-│   ├── training/1.0.0.zip
+│   ├── training/1.0.1.zip
 │   └── deeprecognition/1.0.0.zip
 └── runtimes/1.0.0/
     ├── 6.23.3.zip

@@ -52,6 +52,7 @@ static class Smoke
             .GetMethod("ProcOperProgressMsg",BindingFlags.NonPublic|BindingFlags.Instance)!.MethodHandle);
         RuntimeHelpers.PrepareMethod(typeof(Planner).GetMethod(nameof(Planner.Append))!.MethodHandle);
         Check(true,"installed MAA serializer, callback and planner JIT");
+        ReturnChecks.Run(Check);
         string profile="测试/配置";
         string path=Planner.PathFor(profile);
         var units=Planner.Units.Values.ToArray();
@@ -101,7 +102,10 @@ static class Smoke
             additional.Add(task);
             return (true,100+additional.Count);
         }
-        Planner.Submit(path,infrast,Capture,Console.WriteLine);
+        Planner.Submit(path,infrast,Capture,Console.WriteLine,loadRecovery:()=>false);
+        Check(additional.Last().Serialize().Params["maybe_training_synthesis"]==null &&
+              QueueFile.Read(path).AutoSynthesis,"missing recovery disables synthesis for this run only");
+        Planner.Submit(path,infrast,Capture,Console.WriteLine,loadRecovery:()=>true);
         var normal=additional.Last().Serialize().Params;
         Check((bool)normal["maybe_training_synthesis"]! && (bool)normal["continue_training"]!,
               "original continuation receives opt-in");

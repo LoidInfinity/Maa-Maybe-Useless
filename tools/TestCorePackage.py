@@ -59,7 +59,7 @@ def core_package(store, key, *, version=None, exe=None, assets=None):
             data = z.read("assets/" + name)
             if digest(data) != expected:
                 raise ValueError(f"Plugin file mismatch: {name}")
-            if assets is not None and name.startswith(("Independent/", "Original/")):
+            if assets is not None and name.startswith(("Independent/", "Original/", "Recovery/")):
                 if "\\" in name or ":" in name or set(name.split("/")) & {"", ".", ".."}:
                     raise ValueError(f"Invalid resource path: {name}")
                 target = assets / name

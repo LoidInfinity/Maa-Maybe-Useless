@@ -150,6 +150,7 @@ public static class Planner
     }
 
     static readonly ConcurrentDictionary<int,byte> Continuing = new();
+    static readonly ConcurrentDictionary<int,MasteryReturn> Returns = new();
     internal static void AttachSynthesis(StackPanel root, Func<string> profile)
     {
         foreach (var group in root.Children.OfType<StackPanel>())
@@ -247,7 +248,8 @@ public static class Planner
     {
         string path = PathFor(ConfigFactory.Root.Current);
         var currentIds=Instances.TaskQueueViewModel.TaskItemViewModels.SelectMany(row=>row.TaskIds);
-        var result = Submit(path,(AsstInfrastTask)task,proxy.AsstAppendTaskWithEncoding,Log,currentIds);
+        var result = Submit(path,(AsstInfrastTask)task,proxy.AsstAppendTaskWithEncoding,Log,currentIds,
+            () => MasteryReturn.Enable(proxy));
         proxy.AsstSubTaskMsgEvent -= Receive;
         proxy.AsstSubTaskMsgEvent += Receive;
         return result;
@@ -255,7 +257,7 @@ public static class Planner
 
     internal static (bool?, IEnumerable<int>) Submit(string path,AsstInfrastTask task,
         Func<AsstProxy.TaskType,AsstBaseTask,(bool,int)> append,Action<string> log,
-        IEnumerable<int>? currentIds=null)
+        IEnumerable<int>? currentIds=null,Func<bool>? loadRecovery=null)
     {
         // The queue clears all IDs before every run, including interrupted runs.
         // Copied infrastructure tasks must not submit the same plan twice.
@@ -264,6 +266,8 @@ public static class Planner
             if (!queued.Contains(prior)) Active.TryRemove(prior,out _);
         foreach (var prior in Continuing.Keys)
             if (!queued.Contains(prior)) Continuing.TryRemove(prior,out _);
+        foreach(var prior in Returns.Keys)
+            if(!queued.Contains(prior)) Returns.TryRemove(prior,out _);
         QueueFile q;
         try { q = QueueFile.Read(path); }
         catch (Exception ex)
@@ -273,10 +277,17 @@ public static class Planner
             q = new();
         }
         if (q.Enabled) task.ContinueTraining = false;
+        if (q.AutoSynthesis && task.Facilitys.Contains("Training") &&
+            (task.ContinueTraining || (q.Enabled && q.Entries.Any(e => !e.Done))) &&
+            loadRecovery!=null && !loadRecovery())
+        {
+            log("返回训练室的任务资源加载失败，本次已关闭自动合成。");
+            q.AutoSynthesis=false;
+        }
         var autoContinue = task.ContinueTraining && q.AutoSynthesis && task.Facilitys.Contains("Training");
         var (ok, id) = append(AsstProxy.TaskType.Infrast, autoContinue ? new ContinueTask(task) : task);
         if (!ok) return (false, []);
-        if (autoContinue) Continuing[id] = 0;
+        if (autoContinue) { Continuing[id] = 0; Returns[id]=new(); }
         var pending = q.Entries.Where(e => !e.Done).ToList();
         if (!q.Enabled || pending.Count == 0 || !Active.IsEmpty) return (true, [id]);
         if (!task.Facilitys.Contains("Training"))
@@ -292,6 +303,7 @@ public static class Planner
             return (true, [id]);
         }
         Active[tid] = new(path, pending, q.AutoSynthesis);
+        if(q.AutoSynthesis) Returns[tid]=new();
         log($"基建后按顺序检查 {pending.Count} 个目标，{(q.AutoSynthesis ? "缺料时尝试自动合成" : "材料不足时跳过")}。");
         return (true, [id,tid]);
     }
@@ -303,7 +315,13 @@ public static class Planner
                             !Continuing.ContainsKey(msg.TaskId))) return;
         try
         {
-            if (msg.What == "OperProgressSummary") Active.TryRemove(msg.TaskId, out _);
+            if (Returns.TryGetValue(msg.TaskId,out var recovery))
+                recovery.Receive(Instances.AsstProxy,type,msg,Log);
+            if (msg.What == "OperProgressSummary")
+            {
+                Active.TryRemove(msg.TaskId, out _);
+                Returns.TryRemove(msg.TaskId, out _);
+            }
             else if (msg.What == "MaterialSynthesisCraft" && msg.Details is { } craft)
                 Log($"准备合成 {craft["material"]} × {craft["count"]}");
             else if (msg.What == "MaterialSynthesisCompleted") Log("已补齐当前材料，返回训练室复核。");

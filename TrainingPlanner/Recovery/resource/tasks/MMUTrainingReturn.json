@@ -1,0 +1,81 @@
+{
+  "OperProgress@MasterySelectSkill1": { "preDelay": 300 },
+  "OperProgress@MasterySelectSkill2": { "preDelay": 300 },
+  "OperProgress@MasterySelectSkill3": { "preDelay": 300 },
+  "OperProgress@ReturnToMasteryPage": {
+    "algorithm": "JustReturn",
+    "action": "DoNothing",
+    "postDelay": 0,
+    "next": [
+      "OperProgress@MasteryPage", "MMUTrainingLeaveDialog", "MMUTrainingOverview",
+      "MMUTrainingRoom", "MMUTrainingChoose", "MMUTrainingWorkshop"
+    ]
+  },
+  "MMUTrainingWorkshop": {
+    "template": "ProcessingFlag.png",
+    "roi": [320, 0, 240, 120],
+    "templThreshold": 0.89,
+    "action": "ClickRect",
+    "specificRect": [38, 28, 30, 20],
+    "postDelay": 1800,
+    "next": [
+      "OperProgress@MasteryPage", "MMUTrainingLeaveDialog", "MMUTrainingOverview",
+      "MMUTrainingRoom", "MMUTrainingChoose"
+    ]
+  },
+  "MMUTrainingLeaveDialog": {
+    "algorithm": "OcrDetect",
+    "roi": [400, 268, 475, 64],
+    "text": ["离开罗德岛基建"],
+    "action": "ClickRect",
+    "specificRect": [425, 480, 35, 28],
+    "postDelay": 800,
+    "next": ["MMUTrainingOverview"]
+  },
+  "MMUTrainingOverview": {
+    "baseTask": "InfrastEnteredFlag",
+    "template": "InfrastOverview.png",
+    "action": "DoNothing",
+    "postDelay": 0,
+    "next": ["MMUTrainingFacility", "MMUTrainingFacilityMini", "MMUTrainingScroll"]
+  },
+  "MMUTrainingScroll": {
+    "baseTask": "InfrastEnteredFlag",
+    "template": "InfrastOverview.png",
+    "action": "Swipe",
+    "specificRect": [1090, 360, 60, 55],
+    "rectMove": [205, 360, 50, 55],
+    "specialParams": [420],
+    "postDelay": 900,
+    "next": ["MMUTrainingFacility", "MMUTrainingFacilityMini"]
+  },
+  "MMUTrainingFacility": {
+    "baseTask": "InfrastTraining",
+    "template": "Training.png",
+    "roi": [0, 90, 1280, 600],
+    "action": "ClickSelf",
+    "postDelay": 1900,
+    "next": ["MMUTrainingRoom"]
+  },
+  "MMUTrainingFacilityMini": {
+    "baseTask": "InfrastTrainingMini",
+    "template": "TrainingMini.png",
+    "roi": [0, 90, 1280, 600],
+    "action": "ClickSelf",
+    "postDelay": 1900,
+    "next": ["MMUTrainingRoom"]
+  },
+  "MMUTrainingRoom": {
+    "baseTask": "InfrastTrainingIdle",
+    "action": "ClickRect",
+    "specificRect": [354, 616, 84, 45],
+    "postDelay": 1200,
+    "next": ["MMUTrainingChoose"]
+  },
+  "MMUTrainingChoose": {
+    "baseTask": "InfrastTrainingMasteryPage",
+    "action": "DoNothing",
+    "postDelay": 1200,
+    "next": ["OperProgress@MasteryPage"]
+  }
+}
