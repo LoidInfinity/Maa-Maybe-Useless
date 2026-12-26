@@ -55,17 +55,71 @@
           },
           "Bytes": 111413,
           "Sha256": "4583E8B0011D3B6B27694F6B8EB5875AA4DD251E0D4DFE5A00916ACDE31ED7E8"
+        },
+        {
+          "Manifest": {
+            "Id": "stronghold",
+            "Version": "1.0.1",
+            "Builds": [
+              "6.23.5",
+              "6.23.4",
+              "6.23.3"
+            ],
+            "Extension": {
+              "Api": 1,
+              "Hooks": "stronghold.mode",
+              "Assembly": "Maybe.Stronghold"
+            },
+            "Runtime": {
+              "Minimum": "1.0.0",
+              "Features": "stronghold.independent"
+            },
+            "Baseline": {
+              "resource/tasks/StrongholdProtocol/StrongholdProtocol.json": "6B022B2F38511FA641C72F3686736B4B9977983092D379540DBC5A20279EBBE6",
+              "resource/stronghold_protocol/regulation/purchase.json": "AE2403FD148BB1D15065223AF57C3099526A817BC7D785D058C6A414F8E5A015"
+            },
+            "Resources": {
+              "Independent/resource/stronghold_protocol/regulation/purchase.json": "01CCED28A73A481E4F458BA8EF73DE900B9BFFEEEB321049D6E620A1B13240F5",
+              "Independent/resource/tasks/StrongholdProtocolNavigation.json": "00B961FBFA9F2CF20A8F0430AE036A0B4FD1837F4BC751587E833AB14C8DF21F",
+              "Independent/resource/template/RegIndependent.png": "C134ACDF239D0705228C541C6C822450B520DFB73B002951C041D78FEF75FE59",
+              "Independent/resource/template/RegItem1.png": "D8518AC73E9CB41E040C216CA0FB21F53A5B642E063B6F6E95C0FBCD201BD9F5",
+              "Independent/resource/template/RegItem2.png": "24FC8C89C7DC515FAD92DA43A77E4BA45DE6FB2B5CC307106CE366F7B3FC8167",
+              "Independent/resource/template/RegItem3.png": "D7DA2E57F2530B251639DF5650126832AAEEA8AD83C43475892977428E5A0BF1",
+              "Independent/resource/template/RegItem4.png": "94B60B1C2DE9DBC2163ACA2729E45612ABD7ADD1809036B0D74BC5EFC5C09140",
+              "Independent/resource/template/RegItem5.png": "E8184BA737CBC4C6A17D331D40690C0F9A036CB80BD9468861CD495248260145",
+              "Independent/resource/template/RegItem6.png": "722E29AD2DF14B7571937BC5FD4E10C23ACCA3C13BC4C175E45CA69699863A71",
+              "Independent/resource/template/RegLevel1.png": "65D2E1F0162C0607E6953CAAF7A5E224DA334B4B90A19A8227D97462174F91FA",
+              "Independent/resource/template/RegRewardII.png": "289F5CBB557CC2C926B2721CDB302AFAD917BF71F9C2215D1B73BCE2F89B3D9C",
+              "Independent/resource/template/RegRewardIII.png": "F2528EF3E40B2C8A970479BDA2F789C654D989D3B18C479C3BCF84959CA8F0D8",
+              "Independent/resource/template/RegRewardIV.png": "A6B6181B358736460E9E05A250D703C5CE9EB6D308635D74A39B8AA78EA5DA39",
+              "Independent/resource/template/RegRewardV.png": "B45DF639898D1CF5BC4D4E401D48EA8032D691D9997DE11B8E91B685A4DA893D",
+              "Independent/resource/template/RegRewardVI.png": "B68DC53807567D5DFFD60230C4AAE5D4107E52B443FAD33FAAA8B4B921139A34",
+              "Independent/resource/template/RegStart.png": "34BEC973F9D53586397F460D8EFCA5C8742AD95C7C5E0EA3A9E602ECBB7F3554",
+              "Independent/resource/template/RegSupply.png": "97DE3A99A7A296FF7A69CCAF8B2B25012CF99442DC0F3D82C3A74A9792F55030",
+              "Independent/resource/template/RegSupplyConfirm.png": "DFE11E20AC2434BC8975E26605FAC677016C6F8D7966B66C22C825439FA91404",
+              "Independent/resource/template/RegTactics.png": "8C904AF0BF99D512BC21B904EFF6D33D62D4C03C3ACD9E145A37FB51B1CCA8A8",
+              "Original/resource/stronghold_protocol/regulation/purchase.json": "AE2403FD148BB1D15065223AF57C3099526A817BC7D785D058C6A414F8E5A015",
+              "Original/resource/tasks/StrongholdProtocolNavigation.json": "44C331CA905079753FB92A77E7B08747788C246288DAFC4C2066B5859515E0CB",
+              "modules/6.23.3/Plugin.dll": "40CFAD69592A0130286558C7D8AC47407DDBCBAFCB19A06F3247DF0821691421",
+              "modules/6.23.4/Plugin.dll": "F90D2F2BD9B675704B4CC9095833061FC0A51E27A894D5A49C21C0D1891A7A25",
+              "modules/6.23.5/Plugin.dll": "00A65CBE68D130CB27BA62A85E87E8F56B983305B66462844BA4E77AB30E3B8F"
+            }
+          },
+          "Bytes": 112504,
+          "Sha256": "CD7C303CE86666E7E65E988DB91ABF5C34FC06F27AF3D010756B4703640600E0"
         }
       ],
-      "Name": "卫戍协议",
-      "Summary": "独立模拟刷角标 · 胜率优化",
+      "Name": "卫戍协议角标补全",
+      "Summary": "独立模拟补齐角标 · 胜率优化",
       "Details": [
-        "在「小工具 → 牛杂 → 卫戍协议」中新增「刷角标（独立模拟）」模式，保留原版极速模拟。",
+        "极速模拟只能刷部分策略的角标，独立模拟可以刷齐全部策略的角标。",
+        "在「小工具 → 牛杂 → 卫戍协议」中可切换「刷角标（极速模拟）」和「刷角标（独立模拟）」。",
         "五本优先刷新和凑三晋升，根据盟约、前排和医疗缺口调整购买与部署。",
         "「追随者们」每次休整时自动更换指令，优先选择被动效果，识别确认按钮后继续备战。",
         "适用国服「规程」等级 1，支持金色和彩色角标。"
       ],
       "Help": [
+        "在「小工具 → 牛杂 → 卫戍协议」中，建议先用「刷角标（极速模拟）」刷完可选策略，再用「刷角标（独立模拟）」补齐剩余角标。",
         "使用默认主题，确认没有未结束的对局。在个人模拟中选好独立模拟和规程等级 1，返回卫戍协议主页。",
         "在 MAA → 小工具 → 牛杂 → 卫戍协议选择「规程」和「刷角标（独立模拟）」，设置目标后点击 Link Start。",
         "金色需要通关 3 次，彩色需要 6 次。局数只统计胜局，失败后可能重试。可用 MAA 的停止按钮结束。卸载后如模式框为空，请重新选择原版模式。"
