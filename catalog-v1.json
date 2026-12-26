@@ -156,6 +156,35 @@
           },
           "Bytes": 169073,
           "Sha256": "7F6B7DE795C4C5BA76F9A7A8CF5D779AF46BC34F84C04D80277CC36F427254F2"
+        },
+        {
+          "Manifest": {
+            "Id": "training",
+            "Version": "1.0.1",
+            "Builds": [
+              "6.23.5",
+              "6.23.4",
+              "6.23.3"
+            ],
+            "Extension": {
+              "Api": 1,
+              "Hooks": "infrast.panel,infrast.submit,operprogress.filter",
+              "Assembly": "Maybe.Training"
+            },
+            "Runtime": {
+              "Minimum": "1.0.0",
+              "Features": "training.synthesis"
+            },
+            "Baseline": {},
+            "Resources": {
+              "Recovery/resource/tasks/MMUTrainingReturn.json": "4ADF58CF54CB89828DBF84F4C6B1A2827B70A22AC9323F4EE8E22F1FFE810871",
+              "modules/6.23.3/Plugin.dll": "7698813DE054030257F5E4CF62BCC55DD4746E39B318E26FDB7DEB809C92A7D1",
+              "modules/6.23.4/Plugin.dll": "8D2EE385E529FBF20BDD9C7BBBD091B1DBE06693D3885F66B30C9E2738309DD5",
+              "modules/6.23.5/Plugin.dll": "587BC331551BA37C5EB8BF89D614D58D9D84C008AF39E445EE788F015F332030"
+            }
+          },
+          "Bytes": 179169,
+          "Sha256": "51205F5171C7D7AAA42BE508AF9DB1E5ABB042A5CC520FEE072A124C45AEF6B1"
         }
       ],
       "Name": "训练室专精计划",
@@ -171,6 +200,7 @@
         "确认账号、材料和队列后再勾选「随基建运行」。干员需精二且技能 7 级。训练室占用时等待下次检查。",
         "在「基建换班 → 高级设置」的续训选项下方勾选「专精材料不足时自动合成」。默认关闭，对续训和专精计划均有效。",
         "自动合成会逐级补齐缺少的原料，消耗库存、龙门币和加工干员心情。合成未完成时，已经加工的原料不会退回。",
+        "合成后会识别返回页面并核对原干员和技能。页面无法确认时停止续训，避免反复返回或重复加工。",
         "卸载会保留 Training/plans 中的计划。重新安装前请留意原计划的启用状态。"
       ],
       "Icon": "training"
