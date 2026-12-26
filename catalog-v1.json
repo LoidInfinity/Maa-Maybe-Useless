@@ -1,0 +1,219 @@
+{
+  "Schema": 1,
+  "Plugins": [
+    {
+      "Id": "stronghold",
+      "Releases": [
+        {
+          "Manifest": {
+            "Id": "stronghold",
+            "Version": "1.0.0",
+            "Builds": [
+              "6.23.5",
+              "6.23.4",
+              "6.23.3"
+            ],
+            "Extension": {
+              "Api": 1,
+              "Hooks": "stronghold.mode",
+              "Assembly": "Maybe.Stronghold"
+            },
+            "Runtime": {
+              "Minimum": "1.0.0",
+              "Features": "stronghold.independent"
+            },
+            "Baseline": {
+              "resource/tasks/StrongholdProtocol/StrongholdProtocol.json": "6B022B2F38511FA641C72F3686736B4B9977983092D379540DBC5A20279EBBE6",
+              "resource/stronghold_protocol/regulation/purchase.json": "AE2403FD148BB1D15065223AF57C3099526A817BC7D785D058C6A414F8E5A015"
+            },
+            "Resources": {
+              "Independent/resource/stronghold_protocol/regulation/purchase.json": "01CCED28A73A481E4F458BA8EF73DE900B9BFFEEEB321049D6E620A1B13240F5",
+              "Independent/resource/tasks/StrongholdProtocolNavigation.json": "00B961FBFA9F2CF20A8F0430AE036A0B4FD1837F4BC751587E833AB14C8DF21F",
+              "Independent/resource/template/RegIndependent.png": "C134ACDF239D0705228C541C6C822450B520DFB73B002951C041D78FEF75FE59",
+              "Independent/resource/template/RegItem1.png": "D8518AC73E9CB41E040C216CA0FB21F53A5B642E063B6F6E95C0FBCD201BD9F5",
+              "Independent/resource/template/RegItem2.png": "24FC8C89C7DC515FAD92DA43A77E4BA45DE6FB2B5CC307106CE366F7B3FC8167",
+              "Independent/resource/template/RegItem3.png": "D7DA2E57F2530B251639DF5650126832AAEEA8AD83C43475892977428E5A0BF1",
+              "Independent/resource/template/RegItem4.png": "94B60B1C2DE9DBC2163ACA2729E45612ABD7ADD1809036B0D74BC5EFC5C09140",
+              "Independent/resource/template/RegItem5.png": "E8184BA737CBC4C6A17D331D40690C0F9A036CB80BD9468861CD495248260145",
+              "Independent/resource/template/RegItem6.png": "722E29AD2DF14B7571937BC5FD4E10C23ACCA3C13BC4C175E45CA69699863A71",
+              "Independent/resource/template/RegLevel1.png": "65D2E1F0162C0607E6953CAAF7A5E224DA334B4B90A19A8227D97462174F91FA",
+              "Independent/resource/template/RegRewardII.png": "289F5CBB557CC2C926B2721CDB302AFAD917BF71F9C2215D1B73BCE2F89B3D9C",
+              "Independent/resource/template/RegRewardIII.png": "F2528EF3E40B2C8A970479BDA2F789C654D989D3B18C479C3BCF84959CA8F0D8",
+              "Independent/resource/template/RegRewardIV.png": "A6B6181B358736460E9E05A250D703C5CE9EB6D308635D74A39B8AA78EA5DA39",
+              "Independent/resource/template/RegRewardV.png": "B45DF639898D1CF5BC4D4E401D48EA8032D691D9997DE11B8E91B685A4DA893D",
+              "Independent/resource/template/RegRewardVI.png": "B68DC53807567D5DFFD60230C4AAE5D4107E52B443FAD33FAAA8B4B921139A34",
+              "Independent/resource/template/RegStart.png": "34BEC973F9D53586397F460D8EFCA5C8742AD95C7C5E0EA3A9E602ECBB7F3554",
+              "Independent/resource/template/RegSupply.png": "97DE3A99A7A296FF7A69CCAF8B2B25012CF99442DC0F3D82C3A74A9792F55030",
+              "Independent/resource/template/RegSupplyConfirm.png": "DFE11E20AC2434BC8975E26605FAC677016C6F8D7966B66C22C825439FA91404",
+              "Independent/resource/template/RegTactics.png": "8C904AF0BF99D512BC21B904EFF6D33D62D4C03C3ACD9E145A37FB51B1CCA8A8",
+              "Original/resource/stronghold_protocol/regulation/purchase.json": "AE2403FD148BB1D15065223AF57C3099526A817BC7D785D058C6A414F8E5A015",
+              "Original/resource/tasks/StrongholdProtocolNavigation.json": "44C331CA905079753FB92A77E7B08747788C246288DAFC4C2066B5859515E0CB",
+              "modules/6.23.3/Plugin.dll": "376B1782B865E52DAE0B1D66A678D63D923B0CE8DFDD89320F4D96918E629425",
+              "modules/6.23.4/Plugin.dll": "B72A142148EDCCB2B89B0D8F745F43E11FC3D76732E4122E7D504A569EDE3380",
+              "modules/6.23.5/Plugin.dll": "70864EBD616E6D13E6A87404AB003F718DCE7AC9401A2B3D50AA68FCD161612D"
+            }
+          },
+          "Bytes": 111413,
+          "Sha256": "4583E8B0011D3B6B27694F6B8EB5875AA4DD251E0D4DFE5A00916ACDE31ED7E8"
+        }
+      ],
+      "Name": "卫戍协议",
+      "Summary": "独立模拟刷角标 · 胜率优化",
+      "Details": [
+        "在「小工具 → 牛杂 → 卫戍协议」中新增「刷角标（独立模拟）」模式，保留原版极速模拟。",
+        "五本优先刷新和凑三晋升，根据盟约、前排和医疗缺口调整购买与部署。",
+        "「追随者们」每次休整时自动更换指令，优先选择被动效果，识别确认按钮后继续备战。",
+        "适用国服「规程」等级 1，支持金色和彩色角标。"
+      ],
+      "Help": [
+        "使用默认主题，确认没有未结束的对局。在个人模拟中选好独立模拟和规程等级 1，返回卫戍协议主页。",
+        "在 MAA → 小工具 → 牛杂 → 卫戍协议选择「规程」和「刷角标（独立模拟）」，设置目标后点击 Link Start。",
+        "金色需要通关 3 次，彩色需要 6 次。局数只统计胜局，失败后可能重试。可用 MAA 的停止按钮结束。卸载后如模式框为空，请重新选择原版模式。"
+      ],
+      "Icon": "shield"
+    },
+    {
+      "Id": "training",
+      "Releases": [
+        {
+          "Manifest": {
+            "Id": "training",
+            "Version": "1.0.0",
+            "Builds": [
+              "6.23.5",
+              "6.23.4",
+              "6.23.3"
+            ],
+            "Extension": {
+              "Api": 1,
+              "Hooks": "infrast.panel,infrast.submit,operprogress.filter",
+              "Assembly": "Maybe.Training"
+            },
+            "Runtime": {
+              "Minimum": "1.0.0",
+              "Features": "training.synthesis"
+            },
+            "Baseline": {},
+            "Resources": {
+              "modules/6.23.3/Plugin.dll": "0502C199D31030F62E34769D44278127677ED61F7C2FE5BAE59436CC43223FE3",
+              "modules/6.23.4/Plugin.dll": "7FD197FCC54A3E3D4C9716B9FA7F4A2BBC23AED4F38C8D0EBD18BD6846120752",
+              "modules/6.23.5/Plugin.dll": "996D35DAB08DC6D4EB564B7AAC0799E26386F8AD8CFB863375666A270EC64E57"
+            }
+          },
+          "Bytes": 169073,
+          "Sha256": "7F6B7DE795C4C5BA76F9A7A8CF5D779AF46BC34F84C04D80277CC36F427254F2"
+        }
+      ],
+      "Name": "训练室专精计划",
+      "Summary": "按计划专精 · 可选自动合成",
+      "Details": [
+        "在「一键长草 → 基建换班 → 设置」中新增训练室专精计划，按 MAA 配置分别保存。",
+        "支持按干员、职业、技能设置目标和顺序。根据本地仓库记录预估用料、加工费和缺口。",
+        "专精计划优先于当前技能续训。训练室占用时等待下次运行，每轮最多开训一个技能的一级。"
+      ],
+      "Help": [
+        "共享运行环境由 MMU 自动安装和更新。",
+        "勾选基建换班的「训练室」，打开「训练室 · 专精计划」，选择干员和技能，添加目标并保存。",
+        "确认账号、材料和队列后再勾选「随基建运行」。干员需精二且技能 7 级。训练室占用时等待下次检查。",
+        "在「基建换班 → 高级设置」的续训选项下方勾选「专精材料不足时自动合成」。默认关闭，对续训和专精计划均有效。",
+        "自动合成会逐级补齐缺少的原料，消耗库存、龙门币和加工干员心情。合成未完成时，已经加工的原料不会退回。",
+        "卸载会保留 Training/plans 中的计划。重新安装前请留意原计划的启用状态。"
+      ],
+      "Icon": "training"
+    },
+    {
+      "Id": "deeprecognition",
+      "Releases": [
+        {
+          "Manifest": {
+            "Id": "deeprecognition",
+            "Version": "1.0.0",
+            "Builds": [
+              "6.23.5",
+              "6.23.4",
+              "6.23.3"
+            ],
+            "Extension": {
+              "Api": 1,
+              "Hooks": "operbox.deep",
+              "Assembly": "Maybe.DeepRecognition"
+            },
+            "Runtime": {
+              "Minimum": "1.0.0",
+              "Features": "operbox.deep"
+            },
+            "Baseline": {},
+            "Resources": {
+              "modules/6.23.3/Plugin.dll": "E035DF0EF73AEF0D13A20495BF95D12D1FD78A2BFF290B1F4F5453CADCAAC7F7",
+              "modules/6.23.4/Plugin.dll": "09F12CF4DE1E562865EC9332B7FD89AB22FF3E1CEBC0208FC3BC2E5EE5A04669",
+              "modules/6.23.5/Plugin.dll": "F008A12BB74FD1EE958AC404E6B207504BA050D024896F0958AFAFC43DCCF064"
+            }
+          },
+          "Bytes": 110478,
+          "Sha256": "D5BA0408C368F8D295250201AD52B4793A974C85FF0B421FCBBE31E610973397"
+        }
+      ],
+      "Name": "深度干员识别",
+      "Summary": "按需识别潜能、等级、精英化、技能和模组",
+      "Details": [
+        "在「一键长草 → 更新数据 → 常规设置」的干员识别下添加五个可多选项目。",
+        "按配置保存结果，可搜索干员、查看已解锁技能的等级与专精，以及各模组分支的等级。鼠标悬停可查看完整名称。",
+        "仅选择潜能、等级或精英化时扫描干员列表。勾选技能或模组会逐个查看详情，完整扫描耗时较长。"
+      ],
+      "Help": [
+        "适用国服默认界面、16∶9 横屏。关闭一图流干员同步，保持游戏在首页。请勿在识别时操作游戏。",
+        "选中「更新数据」和「干员识别」，按需勾选深度项目。首次测试建议将触发间隔设为每次。",
+        "点击「查看识别结果」可切换上次完整识别和未完成的扫描。空选项保留 MAA 原有流程。",
+        "扫描不消耗培养材料。未读到的项目标为未识别。卸载保留 DeepRecognition 文件夹中的个人设置与历史结果。"
+      ],
+      "Icon": "recognition"
+    }
+  ],
+  "Runtimes": [
+    {
+      "Version": "1.0.0",
+      "Host": {
+        "Version": "6.23.5",
+        "Exe": "079EA61F7747A8D90A14AB0695BC8B9FCBCA1BC916B81EF81D72397A91EB0CAE",
+        "StockGui": "6F77A3E9C1F6C564E49A4704C553E876029937941ADECACB89204ADE640F7443",
+        "StockCore": "721B35DE446A6816C2B2BA643E185F3E719BB08534EA4AFBBB80BAF01A3E8707",
+        "Gui": "F400F7AAD834CFD3AADFB4343375BBE27C58103BDFAAFE463A7E4A3381E038F1",
+        "Core": "B117E4FC7FBE23A920CC30C2715207FE8AFB588F2CAB3B571803D22E0C0EB32C"
+      },
+      "Api": 1,
+      "Features": "stronghold.independent,training.synthesis,operbox.deep",
+      "Sha256": "4969892D31752E55509E6286743A2D09C3FA4D2445E3063B08252FC59D163903",
+      "Bytes": 5491395
+    },
+    {
+      "Version": "1.0.0",
+      "Host": {
+        "Version": "6.23.4",
+        "Exe": "B85039CF803368C0517657A95A40E34D4C640C26C8BF2AF87546366CC8F6BD14",
+        "StockGui": "3BC6A0BF6884C249B63F7A277C383D40903C2793FD27E4A2BDC256761BE940FE",
+        "StockCore": "C42DA069A3F03B8D1CE274674158212D06B0D8C34691EF4C377C4A313302E076",
+        "Gui": "42C166F7A761C9C2CF9D8406CBA259A603EC0029474ACA2100BC2183E43F8A29",
+        "Core": "3BA93E5ECE9565E20AA6C52808AFBCA5CE38BA147878FA3CD3D2D11BCFD556B6"
+      },
+      "Api": 1,
+      "Features": "stronghold.independent,training.synthesis,operbox.deep",
+      "Sha256": "E524359B1249E11DEBBA80ED98CB26A88B5E5C942DFBEF63B589656662525245",
+      "Bytes": 5462526
+    },
+    {
+      "Version": "1.0.0",
+      "Host": {
+        "Version": "6.23.3",
+        "Exe": "FB65B350531A813A329CC1A8E9FC4F331CA7BFA459301D51396DE9DA3094327D",
+        "StockGui": "D701F16EFAE1F4F81D6883767841525630A866F10E840D76ED64DC6C46787A97",
+        "StockCore": "58C1E1BE1B990D305AD269FE8218C5A7ED651229550BDB58CB494596B02DAA08",
+        "Gui": "C9C336B8B32EB2C74EC32C0B4B60A16342BAD2426CC6AAEC5B8BBDF04096ACFB",
+        "Core": "E396E2C1B56A611077ACA1DB6037074C1ED741AA4569AB1F958E2451E7654618"
+      },
+      "Api": 1,
+      "Features": "stronghold.independent,training.synthesis,operbox.deep",
+      "Sha256": "DF44F03D575813A4B242918ADE00102B12D3787836B16A09A69ADBFF1B170E76",
+      "Bytes": 5447729
+    }
+  ]
+}
