@@ -1,0 +1,1420 @@
+{
+    "StrongholdProtocol@Nav@EnterQuickly": {
+        "baseTask": "#none",
+        "template": "RegIndependent.png",
+        "roi": [
+            975,
+            590,
+            305,
+            130
+        ],
+        "action": "ClickSelf",
+        "postDelay": 1000,
+        "next": [
+            "StrongholdProtocol@Nav@StartSimulation",
+            "StrongholdProtocol@SelectLevelOne"
+        ]
+    },
+    "StrongholdProtocol@SelectLevelOne": {
+        "algorithm": "OcrDetect",
+        "text": [
+            "规程等级1"
+        ],
+        "fullMatch": true,
+        "roi": [
+            940,
+            65,
+            338,
+            504
+        ],
+        "action": "ClickSelf",
+        "postDelay": 800,
+        "next": [
+            "StrongholdProtocol@Nav@StartSimulation"
+        ]
+    },
+    "StrongholdProtocol@Nav@StartSimulation": {
+        "baseTask": "#none",
+        "template": "RegLevel1.png",
+        "roi": [
+            0,
+            560,
+            175,
+            160
+        ],
+        "templThreshold": 0.9,
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@IndependentStart"
+        ]
+    },
+    "StrongholdProtocol@IndependentStart": {
+        "template": "RegStart.png",
+        "roi": [
+            968,
+            580,
+            312,
+            140
+        ],
+        "action": "ClickSelf",
+        "postDelay": 1200,
+        "next": [
+            "StrongholdProtocol@Nav@ReadyScreen",
+            "StrongholdProtocol@Goliath",
+            "StrongholdProtocol@SPRConfirmSelect"
+        ]
+    },
+    "StrongholdProtocol@SimulationHud": {
+        "text": [
+            "独立模拟",
+            "规程等级"
+        ]
+    },
+    "StrongholdProtocol@SimulationLoading": {
+        "text": [
+            "独立模拟",
+            "规程等级"
+        ],
+        "fullMatch": false
+    },
+    "StrongholdProtocol@IndependentPacts": {
+        "algorithm": "OcrDetect",
+        "roi": [
+            120,
+            602,
+            1013,
+            62
+        ],
+        "cache": false,
+        "fullMatch": false,
+        "text": [
+            "伊比利亚",
+            "叙拉古",
+            "维多利亚",
+            "谢拉格",
+            "乌萨斯",
+            "卡西米尔",
+            "阿戈尔",
+            "萨尔贡",
+            "莱塔尼亚",
+            "协防干员",
+            "投资人",
+            "精准",
+            "迅捷",
+            "灵巧",
+            "坚守",
+            "助力",
+            "远见",
+            "奇迹",
+            "突袭",
+            "不屈",
+            "聚合",
+            "奥术",
+            "炎"
+        ]
+    },
+    "StrongholdProtocol@BountyTitle": {
+        "algorithm": "OcrDetect",
+        "text": [
+            "悬赏决策",
+            "道具补给",
+            "战术决策"
+        ],
+        "ocrReplace": [
+            [
+                "賞",
+                "赏"
+            ],
+            [
+                "決",
+                "决"
+            ]
+        ],
+        "roi": [
+            135,
+            10,
+            720,
+            203
+        ],
+        "next": [
+            "StrongholdProtocol@BountyMiddleCard"
+        ],
+        "baseTask": "#none"
+    },
+    "StrongholdProtocol@BountyMiddleCard": {
+        "baseTask": "#none",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@SupplyConfirm",
+            "StrongholdProtocol@Supply",
+            "StrongholdProtocol@Tactics",
+            "StrongholdProtocol@IndependentBounty"
+        ]
+    },
+    "StrongholdProtocol@SupplyConfirm": {
+        "template": "RegSupplyConfirm.png",
+        "roi": [
+            160,
+            440,
+            1000,
+            105
+        ],
+        "action": "ClickSelf",
+        "postDelay": 1000
+    },
+    "StrongholdProtocol@IndependentBounty": {
+        "algorithm": "OcrDetect",
+        "text": [
+            "悬赏"
+        ],
+        "roi": [
+            510,
+            265,
+            280,
+            130
+        ],
+        "action": "ClickSelf",
+        "postDelay": 400,
+        "next": [
+            "StrongholdProtocol@BountyConfirmBtn"
+        ]
+    },
+    "StrongholdProtocol@Tactics": {
+        "template": "RegTactics.png",
+        "roi": [
+            140,
+            8,
+            248,
+            100
+        ],
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@Promote",
+            "StrongholdProtocol@Flawless",
+            "StrongholdProtocol@FreeRoll",
+            "StrongholdProtocol@TacticsMiddle"
+        ]
+    },
+    "StrongholdProtocol@Promote": {
+        "algorithm": "OcrDetect",
+        "text": [
+            "升华"
+        ],
+        "fullMatch": true,
+        "roi": [
+            255,
+            271,
+            872,
+            59
+        ],
+        "action": "ClickSelf",
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@SupplyConfirm"
+        ]
+    },
+    "StrongholdProtocol@Flawless": {
+        "algorithm": "OcrDetect",
+        "text": [
+            "无瑕"
+        ],
+        "fullMatch": true,
+        "roi": [
+            255,
+            271,
+            872,
+            59
+        ],
+        "action": "ClickSelf",
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@SupplyConfirm"
+        ]
+    },
+    "StrongholdProtocol@FreeRoll": {
+        "algorithm": "OcrDetect",
+        "text": [
+            "补给"
+        ],
+        "fullMatch": true,
+        "roi": [
+            255,
+            271,
+            872,
+            59
+        ],
+        "action": "ClickSelf",
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@SupplyConfirm"
+        ]
+    },
+    "StrongholdProtocol@TacticsMiddle": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [
+            624,
+            302,
+            20,
+            20
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@SupplyConfirm"
+        ]
+    },
+    "StrongholdProtocol@Supply": {
+        "template": "RegSupply.png",
+        "roi": [
+            140,
+            8,
+            248,
+            100
+        ],
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@RewardVICenter",
+            "StrongholdProtocol@RewardVI",
+            "StrongholdProtocol@RewardVCenter",
+            "StrongholdProtocol@RewardV",
+            "StrongholdProtocol@RewardIVCenter",
+            "StrongholdProtocol@RewardIV",
+            "StrongholdProtocol@RewardIIICenter",
+            "StrongholdProtocol@RewardIII",
+            "StrongholdProtocol@RewardIICenter",
+            "StrongholdProtocol@RewardII",
+            "StrongholdProtocol@RewardMiddle"
+        ]
+    },
+    "StrongholdProtocol@RewardMiddle": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [
+            624,
+            302,
+            20,
+            20
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@ConfirmEquipment": {
+        "template": "RegSupplyConfirm.png",
+        "roi": [
+            160,
+            440,
+            1000,
+            105
+        ],
+        "action": "ClickSelf",
+        "postDelay": 6200,
+        "next": [
+            "StrongholdProtocol@EquipmentShop",
+            "StrongholdProtocol@WaitForShop"
+        ]
+    },
+    "StrongholdProtocol@WaitForShop": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "postDelay": 1600,
+        "next": [
+            "StrongholdProtocol@EquipmentShop",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@EquipmentShop": {
+        "baseTask": "StrongholdProtocol@ShopExpanded",
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@Equip",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@Equip": {
+        "baseTask": "StrongholdProtocol@ReadyButton",
+        "action": "Swipe",
+        "specificRect": [
+            839,
+            402,
+            2,
+            2
+        ],
+        "rectMove": [
+            872,
+            229,
+            2,
+            2
+        ],
+        "specialParams": [
+            600,
+            0,
+            10,
+            10
+        ],
+        "postDelay": 800,
+        "next": [
+            "StrongholdProtocol@CheckSecondItem",
+            "StrongholdProtocol@RestoreEquipmentView",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@CheckSecondItem": {
+        "baseTask": "StrongholdProtocol@ShopExpanded",
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@SecondItemReady",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@SecondItemReady": {
+        "baseTask": "StrongholdProtocol@ReadyButton",
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@EquipSecond",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@EquipSecond": {
+        "template": [
+            "RegItem1.png",
+            "RegItem2.png",
+            "RegItem3.png",
+            "RegItem4.png",
+            "RegItem5.png",
+            "RegItem6.png"
+        ],
+        "templThreshold": [
+            0.93,
+            0.93,
+            0.93,
+            0.93,
+            0.93,
+            0.93
+        ],
+        "roi": [
+            706,
+            305,
+            40,
+            42
+        ],
+        "action": "Swipe",
+        "specificRect": [
+            755,
+            403,
+            2,
+            2
+        ],
+        "rectMove": [
+            794,
+            232,
+            2,
+            2
+        ],
+        "specialParams": [
+            600,
+            0,
+            10,
+            10
+        ],
+        "postDelay": 1000,
+        "next": [
+            "StrongholdProtocol@RestoreEquipmentView",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@RestoreEquipmentView": {
+        "baseTask": "StrongholdProtocol@BenchDetailClose",
+        "postDelay": 600,
+        "next": [
+            "StrongholdProtocol@EquipmentRestored",
+            "StrongholdProtocol@SkipEquip"
+        ]
+    },
+    "StrongholdProtocol@EquipmentRestored": {
+        "baseTask": "StrongholdProtocol@ShopExpanded",
+        "action": "DoNothing"
+    },
+    "StrongholdProtocol@SkipEquip": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing"
+    },
+    "StrongholdProtocol@RewardVI": {
+        "template": "RegRewardVI.png",
+        "templThreshold": 0.89,
+        "roi": [
+            160,
+            232,
+            770,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardVICenter": {
+        "template": "RegRewardVI.png",
+        "templThreshold": 0.89,
+        "roi": [
+            500,
+            232,
+            72,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardV": {
+        "template": "RegRewardV.png",
+        "templThreshold": 0.89,
+        "roi": [
+            160,
+            232,
+            770,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardVCenter": {
+        "template": "RegRewardV.png",
+        "templThreshold": 0.89,
+        "roi": [
+            500,
+            232,
+            72,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardIV": {
+        "template": "RegRewardIV.png",
+        "templThreshold": 0.89,
+        "roi": [
+            160,
+            232,
+            770,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardIVCenter": {
+        "template": "RegRewardIV.png",
+        "templThreshold": 0.89,
+        "roi": [
+            500,
+            232,
+            72,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardIII": {
+        "template": "RegRewardIII.png",
+        "templThreshold": 0.89,
+        "roi": [
+            160,
+            232,
+            770,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardIIICenter": {
+        "template": "RegRewardIII.png",
+        "templThreshold": 0.89,
+        "roi": [
+            500,
+            232,
+            72,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardII": {
+        "template": "RegRewardII.png",
+        "templThreshold": 0.89,
+        "roi": [
+            160,
+            232,
+            770,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@RewardIICenter": {
+        "template": "RegRewardII.png",
+        "templThreshold": 0.89,
+        "roi": [
+            500,
+            232,
+            72,
+            65
+        ],
+        "action": "ClickSelf",
+        "rectMove": [
+            98,
+            45,
+            12,
+            12
+        ],
+        "postDelay": 700,
+        "next": [
+            "StrongholdProtocol@ConfirmEquipment"
+        ]
+    },
+    "StrongholdProtocol@ShopCardNamesOcr": {
+        "doc": "商店卡牌底部的干员名，使用各服干员名纠错表。",
+        "baseTask": "CharsNameOcrReplace",
+        "roi": [
+            120,
+            666,
+            1013,
+            44
+        ],
+        "ocrReplace": [
+            [
+                "^入维什戴尔$",
+                "维什戴尔"
+            ],
+            [
+                "^入鸿雪$",
+                "鸿雪"
+            ],
+            [
+                "^入蕾缪安$",
+                "蕾缪安"
+            ],
+            [
+                "^入蓝毒$",
+                "蓝毒"
+            ],
+            [
+                "^入截云$",
+                "截云"
+            ],
+            [
+                "^入空弦$",
+                "空弦"
+            ],
+            [
+                "^入灰喉$",
+                "灰喉"
+            ],
+            [
+                "^入奥斯塔$",
+                "奥斯塔"
+            ],
+            [
+                "^入雪猎$",
+                "雪猎"
+            ],
+            [
+                "^N魔王$",
+                "魔王"
+            ],
+            [
+                "^N冻河$",
+                "冻河"
+            ],
+            [
+                "^N初雪$",
+                "初雪"
+            ],
+            [
+                "^N灵知$",
+                "灵知"
+            ],
+            [
+                "^N真理$",
+                "真理"
+            ],
+            [
+                "^N白铁$",
+                "白铁"
+            ],
+            [
+                "^水乌啾$",
+                "乌啾"
+            ],
+            [
+                "^水莎草$",
+                "莎草"
+            ],
+            [
+                "^水褐果$",
+                "褐果"
+            ],
+            [
+                "^水风絮$",
+                "风絮"
+            ],
+            [
+                "^水瑰盐$",
+                "瑰盐"
+            ],
+            [
+                "^水夜莺$",
+                "夜莺"
+            ],
+            [
+                "^△旅骨$",
+                "旅骨"
+            ],
+            [
+                "^△风丸$",
+                "风丸"
+            ],
+            [
+                "^△温蒂$",
+                "温蒂"
+            ],
+            [
+                "^λ[wW]$",
+                "W"
+            ],
+            [
+                "^\\*风絮$",
+                "风絮"
+            ],
+            [
+                "^(?:[<4~]|《|。ぐ)+",
+                ""
+            ],
+            [
+                "^c(?!ast)",
+                ""
+            ],
+            [
+                "^\\^一",
+                ""
+            ],
+            [
+                "^[_<>]*(?=.)",
+                ""
+            ],
+            [
+                "[_<>]*$",
+                ""
+            ],
+            [
+                ".*弦惊.*",
+                "“弦惊”"
+            ],
+            [
+                ".*亚梅塔",
+                "菲亚梅塔"
+            ],
+            [
+                ".*逍遥.*",
+                "“逍遥”"
+            ],
+            [
+                ".*清平.*",
+                "“清平”"
+            ],
+            [
+                ".*打字机.*",
+                "“打字机”"
+            ],
+            [
+                ".*耀阳.*",
+                "“耀阳”"
+            ],
+            [
+                "玛恩.*",
+                "玛恩纳"
+            ],
+            [
+                ".*默德克萨.*",
+                "缄默德克萨斯"
+            ],
+            [
+                ".*芜拉普兰.*",
+                "荒芜拉普兰德"
+            ],
+            [
+                "^持克诺$",
+                "特克诺"
+            ],
+            [
+                "^重岳.+",
+                "重岳"
+            ],
+            [
+                "(麒.+夜刀|.*麟.*夜刀)$",
+                "麒麟R夜刀"
+            ],
+            [
+                ".*龙.*黑角$",
+                "火龙S黑角"
+            ],
+            [
+                "[Uu]-[O0o]f{1,2}icial",
+                "U-Official"
+            ],
+            [
+                ".*威龙陈",
+                "假日威龙陈"
+            ],
+            [
+                "青积",
+                "青枳"
+            ],
+            [
+                ".*烬艾雅法.*",
+                "纯烬艾雅法拉"
+            ],
+            [
+                "^[委泰黍]$",
+                "黍"
+            ],
+            [
+                "^[H夕]$",
+                "夕"
+            ],
+            [
+                "12E",
+                "12F"
+            ],
+            [
+                "归.*幽灵鲨",
+                "归溟幽灵鲨"
+            ],
+            [
+                "(临六$|^临光.*)",
+                "临光"
+            ],
+            [
+                ".*甜蜜狂搅.*",
+                "“甜蜜狂搅”"
+            ],
+            [
+                "^尖端研究成果共享.*",
+                "尖端研究成果共享终端"
+            ],
+            [
+                "^w$",
+                "W"
+            ],
+            [
+                "维获",
+                "维荻"
+            ],
+            [
+                ".*ancet-2",
+                "Lancet-2"
+            ],
+            [
+                "[CcOo0]ast.*le-3",
+                "Castle-3"
+            ],
+            [
+                "phonoR-0",
+                "PhonoR-0"
+            ],
+            [
+                ".*HRM-EX$",
+                "THRM-EX"
+            ],
+            [
+                "[EF]riston-3",
+                "Friston-3"
+            ],
+            [
+                ".*心斯卡蒂$",
+                "浊心斯卡蒂"
+            ],
+            [
+                "^预备干员-近.*",
+                "预备干员-近战"
+            ],
+            [
+                "^预备干员-术.*",
+                "预备干员-术师"
+            ],
+            [
+                "^预备干员-后.*",
+                "预备干员-后勤"
+            ],
+            [
+                "^预备干员-狙.*",
+                "预备干员-狙击"
+            ],
+            [
+                "^预备干员-重.*",
+                "预备干员-重装"
+            ],
+            [
+                "^折光.*",
+                "折光"
+            ],
+            [
+                "^红集$",
+                "红隼"
+            ],
+            [
+                "小.?满",
+                "小满"
+            ],
+            [
+                ".*夹子.*",
+                "“夹子”"
+            ],
+            [
+                "应泡普卡",
+                "泡普卡"
+            ],
+            [
+                "特米米.+",
+                "特米米"
+            ],
+            [
+                "崖心.+",
+                "崖心"
+            ],
+            [
+                ".*芙利特$",
+                "伊芙利特"
+            ],
+            [
+                "^提非$",
+                "提丰"
+            ],
+            [
+                "^华琳$",
+                "华法琳"
+            ],
+            [
+                "^宝箱的肉.*",
+                "宝箱的肉？"
+            ],
+            [
+                ".*维多利亚$",
+                "维娜·维多利亚"
+            ],
+            [
+                "^盥心$",
+                "塑心"
+            ],
+            [
+                "^(钳|钥)铅$",
+                "钼铅"
+            ],
+            [
+                "^墨键$",
+                "黑键"
+            ],
+            [
+                "^灰亳$",
+                "灰毫"
+            ],
+            [
+                "^野鬘$",
+                "野鬃"
+            ],
+            [
+                ".*NFESS-47$",
+                "CONFESS-47"
+            ],
+            [
+                "^焰影苇.*",
+                "焰影苇草"
+            ],
+            [
+                "Miss[.\\-][Cc]hristine",
+                "Miss.Christine"
+            ],
+            [
+                "^野.{0,2}$",
+                "野鬃"
+            ],
+            [
+                "^(“|”|\\\\|\")?斩(“|”|\\\\|\")?$",
+                "“斩”"
+            ],
+            [
+                "八.*海铃",
+                "八幡海铃"
+            ],
+            [
+                ".*英调香师",
+                "撷英调香师"
+            ],
+            [
+                "矿石.*杀手.*",
+                "矿石“杀手”"
+            ],
+            [
+                ".*涤火杰西卡",
+                "涤火杰西卡"
+            ],
+            [
+                "GALLU.*",
+                "GALLUS²"
+            ],
+            [
+                "凯尔希.*思衡托",
+                "凯尔希·思衡托"
+            ],
+            [
+                ".*反壳龟$",
+                "御龙：反壳龟"
+            ],
+            [
+                ".*影丝蛛$",
+                "御龙：影丝蛛"
+            ],
+            [
+                ".*岩甲兽$",
+                "御龙：岩甲兽"
+            ],
+            [
+                ".*雷狼龙$",
+                "御龙：雷狼龙"
+            ],
+            [
+                "^折娅$",
+                "折桠"
+            ],
+            [
+                "^埃[癸类奖突]?斯$",
+                "埃癸斯"
+            ],
+            [
+                "^子$",
+                "孑"
+            ],
+            [
+                "^铜$",
+                "锏"
+            ],
+            [
+                "司霆惊垫",
+                "司霆惊蛰"
+            ]
+        ]
+    },
+    "StrongholdProtocol@SquadOpersV": {
+        "doc": "自选编队上排 V 阶干员姓名",
+        "baseTask": "CharsNameOcrReplace",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [
+            373,
+            253,
+            825,
+            51
+        ],
+        "ocrReplace": [
+            [
+                "^(?:赤刃)?(?:明)?霄陈$",
+                "赤刃明霄陈"
+            ],
+            [
+                "^(?:[<4~]|《|。ぐ)+",
+                ""
+            ],
+            [
+                "^c(?!ast)",
+                ""
+            ],
+            [
+                "^\\^一",
+                ""
+            ],
+            [
+                "^[_<>]*(?=.)",
+                ""
+            ],
+            [
+                "[_<>]*$",
+                ""
+            ],
+            [
+                ".*弦惊.*",
+                "“弦惊”"
+            ],
+            [
+                ".*亚梅塔",
+                "菲亚梅塔"
+            ],
+            [
+                ".*逍遥.*",
+                "“逍遥”"
+            ],
+            [
+                ".*清平.*",
+                "“清平”"
+            ],
+            [
+                ".*打字机.*",
+                "“打字机”"
+            ],
+            [
+                ".*耀阳.*",
+                "“耀阳”"
+            ],
+            [
+                "玛恩.*",
+                "玛恩纳"
+            ],
+            [
+                ".*默德克萨.*",
+                "缄默德克萨斯"
+            ],
+            [
+                ".*芜拉普兰.*",
+                "荒芜拉普兰德"
+            ],
+            [
+                "^持克诺$",
+                "特克诺"
+            ],
+            [
+                "^重岳.+",
+                "重岳"
+            ],
+            [
+                "(麒.+夜刀|.*麟.*夜刀)$",
+                "麒麟R夜刀"
+            ],
+            [
+                ".*龙.*黑角$",
+                "火龙S黑角"
+            ],
+            [
+                "[Uu]-[O0o]f{1,2}icial",
+                "U-Official"
+            ],
+            [
+                ".*威龙陈",
+                "假日威龙陈"
+            ],
+            [
+                "青积",
+                "青枳"
+            ],
+            [
+                ".*烬艾雅法.*",
+                "纯烬艾雅法拉"
+            ],
+            [
+                "^[委泰黍]$",
+                "黍"
+            ],
+            [
+                "^[H夕]$",
+                "夕"
+            ],
+            [
+                "12E",
+                "12F"
+            ],
+            [
+                "归.*幽灵鲨",
+                "归溟幽灵鲨"
+            ],
+            [
+                "(临六$|^临光.*)",
+                "临光"
+            ],
+            [
+                ".*甜蜜狂搅.*",
+                "“甜蜜狂搅”"
+            ],
+            [
+                "^尖端研究成果共享.*",
+                "尖端研究成果共享终端"
+            ],
+            [
+                "^w$",
+                "W"
+            ],
+            [
+                "维获",
+                "维荻"
+            ],
+            [
+                ".*ancet-2",
+                "Lancet-2"
+            ],
+            [
+                "[CcOo0]ast.*le-3",
+                "Castle-3"
+            ],
+            [
+                "phonoR-0",
+                "PhonoR-0"
+            ],
+            [
+                ".*HRM-EX$",
+                "THRM-EX"
+            ],
+            [
+                "[EF]riston-3",
+                "Friston-3"
+            ],
+            [
+                ".*心斯卡蒂$",
+                "浊心斯卡蒂"
+            ],
+            [
+                "^预备干员-近.*",
+                "预备干员-近战"
+            ],
+            [
+                "^预备干员-术.*",
+                "预备干员-术师"
+            ],
+            [
+                "^预备干员-后.*",
+                "预备干员-后勤"
+            ],
+            [
+                "^预备干员-狙.*",
+                "预备干员-狙击"
+            ],
+            [
+                "^预备干员-重.*",
+                "预备干员-重装"
+            ],
+            [
+                "^折光.*",
+                "折光"
+            ],
+            [
+                "^红集$",
+                "红隼"
+            ],
+            [
+                "小.?满",
+                "小满"
+            ],
+            [
+                ".*夹子.*",
+                "“夹子”"
+            ],
+            [
+                "应泡普卡",
+                "泡普卡"
+            ],
+            [
+                "特米米.+",
+                "特米米"
+            ],
+            [
+                "崖心.+",
+                "崖心"
+            ],
+            [
+                ".*芙利特$",
+                "伊芙利特"
+            ],
+            [
+                "^提非$",
+                "提丰"
+            ],
+            [
+                "^华琳$",
+                "华法琳"
+            ],
+            [
+                "^宝箱的肉.*",
+                "宝箱的肉？"
+            ],
+            [
+                ".*维多利亚$",
+                "维娜·维多利亚"
+            ],
+            [
+                "^盥心$",
+                "塑心"
+            ],
+            [
+                "^(钳|钥)铅$",
+                "钼铅"
+            ],
+            [
+                "^墨键$",
+                "黑键"
+            ],
+            [
+                "^灰亳$",
+                "灰毫"
+            ],
+            [
+                "^野鬘$",
+                "野鬃"
+            ],
+            [
+                ".*NFESS-47$",
+                "CONFESS-47"
+            ],
+            [
+                "^焰影苇.*",
+                "焰影苇草"
+            ],
+            [
+                "Miss[.\\-][Cc]hristine",
+                "Miss.Christine"
+            ],
+            [
+                "^野.{0,2}$",
+                "野鬃"
+            ],
+            [
+                "^(“|”|\\\\|\")?斩(“|”|\\\\|\")?$",
+                "“斩”"
+            ],
+            [
+                "八.*海铃",
+                "八幡海铃"
+            ],
+            [
+                ".*英调香师",
+                "撷英调香师"
+            ],
+            [
+                "矿石.*杀手.*",
+                "矿石“杀手”"
+            ],
+            [
+                ".*涤火杰西卡",
+                "涤火杰西卡"
+            ],
+            [
+                "GALLU.*",
+                "GALLUS²"
+            ],
+            [
+                "凯尔希.*思衡托",
+                "凯尔希·思衡托"
+            ],
+            [
+                ".*反壳龟$",
+                "御龙：反壳龟"
+            ],
+            [
+                ".*影丝蛛$",
+                "御龙：影丝蛛"
+            ],
+            [
+                ".*岩甲兽$",
+                "御龙：岩甲兽"
+            ],
+            [
+                ".*雷狼龙$",
+                "御龙：雷狼龙"
+            ],
+            [
+                "^折娅$",
+                "折桠"
+            ],
+            [
+                "^埃[癸类奖突]?斯$",
+                "埃癸斯"
+            ],
+            [
+                "^子$",
+                "孑"
+            ],
+            [
+                "^铜$",
+                "锏"
+            ],
+            [
+                "司霆惊垫",
+                "司霆惊蛰"
+            ]
+        ]
+    }
+}

@@ -1,0 +1,67 @@
+{
+    "StrongholdProtocol@BountyTitle": {
+        "baseTask": "#none",
+        "algorithm": "OcrDetect",
+        "cache": false,
+        "text": ["悬赏决策", "道具补给", "战术决策", "更换指令"],
+        "ocrReplace": [["賞", "赏"], ["決", "决"], ["換", "换"]],
+        "roi": [135, 10, 720, 203],
+        "next": ["StrongholdProtocol@BountyMiddleCard"]
+    },
+    "StrongholdProtocol@BountyMiddleCard": {
+        "baseTask": "#none",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": [
+            "StrongholdProtocol@SupplyConfirm",
+            "StrongholdProtocol@Supply",
+            "StrongholdProtocol@Tactics",
+            "StrongholdProtocol@FollowersTitle",
+            "StrongholdProtocol@IndependentBounty"
+        ]
+    },
+    "StrongholdProtocol@FollowersAfterSupply": {
+        "doc": "补给之后先处理遮挡商店的更换指令，避免把背景中的收起识别为商店已可操作。",
+        "baseTask": "StrongholdProtocol@FollowersTitle",
+        "sub": ["StrongholdProtocol@FollowersTitle"],
+        "next": ["StrongholdProtocol@EquipmentShop", "StrongholdProtocol@SkipEquip"]
+    },
+    "StrongholdProtocol@FollowersTitle": {
+        "doc": "追随者们每次休整时从两张指令中选一张。按弹窗识别，允许从中途恢复。",
+        "algorithm": "OcrDetect",
+        "cache": false,
+        "text": ["更换指令"],
+        "ocrReplace": [["換", "换"]],
+        "roi": [135, 10, 410, 90],
+        "next": [
+            "StrongholdProtocol@FollowersConfirm",
+            "StrongholdProtocol@FollowersPassive",
+            "StrongholdProtocol@FollowersFallback"
+        ]
+    },
+    "StrongholdProtocol@FollowersPassive": {
+        "doc": "优先使用无需主动拖放的被动指令，每轮重新识别左右卡片。",
+        "algorithm": "OcrDetect",
+        "cache": false,
+        "roi": [346, 376, 623, 44],
+        "text": ["被动效果"],
+        "action": "ClickSelf",
+        "postDelay": 650,
+        "next": ["StrongholdProtocol@FollowersConfirm"]
+    },
+    "StrongholdProtocol@FollowersFallback": {
+        "doc": "未读到被动效果时再次核对更换指令标题，点左卡内部，避开两卡空隙。",
+        "baseTask": "StrongholdProtocol@FollowersTitle",
+        "action": "ClickRect",
+        "specificRect": [461, 287, 56, 32],
+        "postDelay": 650,
+        "next": ["StrongholdProtocol@FollowersConfirm"]
+    },
+    "StrongholdProtocol@FollowersConfirm": {
+        "template": "RegSupplyConfirm.png",
+        "action": "ClickSelf",
+        "cache": false,
+        "roi": [333, 448, 650, 82],
+        "postDelay": 1100
+    }
+}

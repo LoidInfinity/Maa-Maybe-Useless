@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Mock/**/*.cs" />
+    <ProjectReference Include="Mock/Mock.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="../../MaybeInstaller/MaaProcess.cs;../../MaybeInstaller/Managed*.cs" />
+    <Compile Include="../../MaybeInstaller/Installer.cs;../../MaybeInstaller/Package.cs;../../MaybeInstaller/Inspection.cs;../../MaybeInstaller/Catalog.cs" />
+    <Compile Include="../../SharedGui/Protocol.cs" />
+  </ItemGroup>
+  <Target Name="CopyProcessMock" AfterTargets="Build">
+    <ItemGroup>
+      <MockFiles Include="Mock/bin/$(Configuration)/$(TargetFramework)/MAA.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MockFiles)" DestinationFolder="$(TargetDir)Mock" />
+  </Target>
+</Project>

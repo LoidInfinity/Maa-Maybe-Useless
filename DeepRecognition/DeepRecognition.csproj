@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SharedGui/Gui.props" />
+  <PropertyGroup>
+    <AssemblyName>Maybe.DeepRecognition</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Labels.json" LogicalName="DeepRecognition.Labels.json" />
+    <InternalsVisibleTo Include="DeepRecognition.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SharedGui/Gui.props" />
+  <PropertyGroup>
+    <AssemblyName>Maybe.Training</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TrainingPlanner.Tests" />
+    <EmbeddedResource Include="Data/*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

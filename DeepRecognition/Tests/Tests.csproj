@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../SharedGui/Gui.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <AssemblyName>DeepRecognition.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Maybe.DeepRecognition" HintPath="$(DeepModule)" />
+    <Reference Update="MAA;HandyControl;Newtonsoft.Json;Stylet" Private="true" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.ico binary
+*.png binary
+# Overlays must match the published byte-level checksums on Windows.
+IndependentBuild/** -text
+*.patch -text

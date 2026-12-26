@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <DebugType>none</DebugType>
+    <MaaVersion Condition="'$(MaaVersion)'==''">6.23.5</MaaVersion>
+    <MaaPath Condition="'$(MaaPath)'==''">$(MSBuildThisFileDirectory)../official/v$(MaaVersion)/MAA.dll</MaaPath>
+    <ExternalDir Condition="'$(ExternalDir)'==''">$([System.IO.Path]::GetDirectoryName('$(MaaPath)'))/externals</ExternalDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildProjectDirectory)/*.cs" />
+    <Reference Include="MAA" HintPath="$(MaaPath)" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(ExternalDir)/Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="Stylet" HintPath="$(ExternalDir)/Stylet.dll" Private="false" />
+    <Reference Include="HandyControl" HintPath="$(ExternalDir)/HandyControl.dll" Private="false" />
+  </ItemGroup>
+</Project>

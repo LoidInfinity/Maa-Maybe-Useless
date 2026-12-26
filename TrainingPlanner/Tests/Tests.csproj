@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../SharedGui/Gui.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <AssemblyName>TrainingPlanner.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Maybe.Training" HintPath="$(TrainingModule)" />
+    <Reference Update="MAA;HandyControl;Newtonsoft.Json;Stylet" Private="true" />
+  </ItemGroup>
+</Project>

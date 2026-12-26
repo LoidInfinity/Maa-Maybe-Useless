@@ -1,0 +1,130 @@
+{
+    "StrongholdProtocol@Nav@EnterQuickly": {
+        "baseTask": "#none",
+        "doc": "活动主界面的 ｢极速模拟｣ 入口，也是识别活动主界面的标志",
+        "template": "StrongholdProtocol@EnterIndependentQuickly.png",
+        "action": "ClickSelf",
+        "roi": [
+            707,
+            549,
+            166,
+            171
+        ],
+        "next": [
+            "StrongholdProtocol@Nav@StartSimulation",
+            "#self"
+        ]
+    },
+    "StrongholdProtocol@Nav@StartSimulation": {
+        "baseTask": "#none",
+        "template": "StrongholdProtocol@StartSimulation2.png",
+        "action": "ClickSelf",
+        "roi": [
+            969,
+            553,
+            158,
+            167
+        ],
+        "postDelay": 1000,
+        "next": [
+            "StrongholdProtocol@Nav@ReadyScreen",
+            "StrongholdProtocol@Goliath",
+            "StrongholdProtocol@SPRConfirmSelect",
+            "#self"
+        ]
+    },
+    "StrongholdProtocol@SimulationHud": {
+        "baseTask": "#none",
+        "algorithm": "OcrDetect",
+        "text": [
+            "极速模拟"
+        ],
+        "roi": [
+            100,
+            7,
+            155,
+            63
+        ]
+    },
+    "StrongholdProtocol@SimulationLoading": {
+        "baseTask": "#none",
+        "doc": "关卡载入画面中央的关卡名称。",
+        "algorithm": "OcrDetect",
+        "text": [
+            "极速模拟"
+        ],
+        "fullMatch": true,
+        "roi": [
+            475,
+            420,
+            325,
+            120
+        ]
+    },
+    "StrongholdProtocol@BountyTitle": {
+        "baseTask": "#none",
+        "algorithm": "OcrDetect",
+        "text": [
+            "悬赏决策"
+        ],
+        "ocrReplace": [
+            [
+                "賞",
+                "赏"
+            ],
+            [
+                "決",
+                "决"
+            ]
+        ],
+        "roi": [
+            450,
+            100,
+            380,
+            110
+        ],
+        "next": [
+            "StrongholdProtocol@BountyMiddleCard"
+        ]
+    },
+    "StrongholdProtocol@BountyMiddleCard": {
+        "baseTask": "#none",
+        "algorithm": "OcrDetect",
+        "text": [
+            "悬赏"
+        ],
+        "roi": [
+            510,
+            265,
+            280,
+            130
+        ],
+        "action": "ClickSelf",
+        "postDelay": 400,
+        "next": [
+            "StrongholdProtocol@BountyConfirmBtn"
+        ]
+    },
+    "StrongholdProtocol@ShopCardNamesOcr": {
+        "baseTask": "CharsNameOcrReplace",
+        "doc": "商店卡牌底部的干员名，使用各服干员名纠错表。",
+        "roi": [
+            120,
+            666,
+            1013,
+            44
+        ]
+    },
+    "StrongholdProtocol@SquadOpersV": {
+        "baseTask": "CharsNameOcrReplace",
+        "doc": "自选编队上排 V 阶干员姓名",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [
+            373,
+            253,
+            825,
+            51
+        ]
+    }
+}

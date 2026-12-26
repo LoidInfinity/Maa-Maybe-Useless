@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>MMU</AssemblyName>
+    <Product>MMU</Product>
+    <Title>MMU</Title>
+    <Description>MMU · MAA 插件管理器</Description>
+    <RootNamespace>Maybe</RootNamespace>
+    <Version>0.1.0</Version>
+    <Version Condition="'$(LocalPreview)'=='true'">0.1.0-local</Version>
+    <DefineConstants Condition="'$(LocalPreview)'=='true'">$(DefineConstants);LOCAL_PREVIEW</DefineConstants>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <ApplicationIcon Condition="Exists('brand.ico')">brand.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../SharedGui/Protocol.cs" />
+    <Compile Remove="Tests/**/*.cs" />
+  </ItemGroup>
+</Project>

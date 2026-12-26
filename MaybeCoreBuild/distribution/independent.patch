@@ -1,0 +1,373 @@
+diff --git a/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.cpp b/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.cpp
+index 3db5172..5c25174 100644
+--- a/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.cpp
++++ b/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.cpp
+@@ -63,6 +63,7 @@ bool asst::StrongholdProtocolConfig::parse_purchase(const json::value& json, boo
+         return false;
+     }
+     Purchase purchase = custom ? m_purchase : Purchase {};
++    purchase.independent = json.get("independent", purchase.independent);
+     for (const std::string key : { "priority", "substitutes", "forms", "squad_blacklist" }) {
+         const auto entries = json.find(key);
+         if (!entries) {
+@@ -114,6 +115,7 @@ bool asst::StrongholdProtocolConfig::parse_purchase(const json::value& json, boo
+         }
+     }
+     m_purchase = std::move(purchase);
++    LogInfo << "local stronghold policy" << (m_purchase.independent ? "independent" : "stock");
+     return true;
+ }
+ 
+diff --git a/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.h b/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.h
+index d93a77a..a35f9c0 100644
+--- a/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.h
++++ b/src/MaaCore/Config/StrongholdProtocol/StrongholdProtocolConfig.h
+@@ -30,6 +30,8 @@ public:
+     // 数值越高越优先，未列入名单时返回 0。编队时只考虑标记 squad 的条目。
+     int priority(const std::string& name, bool squad_only = false) const;
+ 
++    bool independent() const { return m_purchase.independent; }
++
+     bool is_substitute(const std::string& name) const { return m_purchase.substitutes.contains(name); }
+ 
+     bool is_squad_blacklisted(const std::string& name) const { return m_purchase.squad_blacklist.contains(name); }
+@@ -57,6 +59,7 @@ private:
+         NamedOpers substitutes;
+         NamedOpers forms;
+         std::unordered_set<std::string> squad_blacklist;
++        bool independent = false;
+     };
+ 
+     Purchase::Oper season_oper(const std::string& name) const;
+diff --git a/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.cpp b/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.cpp
+index a7c2196..c9059d8 100644
+--- a/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.cpp
++++ b/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.cpp
+@@ -1,5 +1,6 @@
+ #include "StrongholdProtocolTaskPlugin.h"
+ 
++#include "StrongholdIndependentPolicy.h"
+ #include "StrongholdTierMatcher.h"
+ 
+ #include "Config/Miscellaneous/BattleDataConfig.h"
+@@ -1070,6 +1071,13 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
+     if (auto rows = names.analyze()) {
+         results.insert(results.end(), std::make_move_iterator(rows->begin()), std::make_move_iterator(rows->end()));
+     }
++    // 保留原始卡槽判定，额外读取独立模拟商店的盟约。未识别的盟约不计分。
++    OCRer::ResultsVec pacts;
++    if (StrongholdProtocol.independent()) {
++        OCRer pact_ocr(image);
++        pact_ocr.set_task_info("StrongholdProtocol@IndependentPacts");
++        pacts = pact_ocr.analyze().value_or(OCRer::ResultsVec {});
++    }
+ 
+     const auto& oper_names = BattleData.get_all_oper_names();
+     const auto parse_cost = [](std::string_view text) -> std::optional<int> {
+@@ -1163,6 +1171,11 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
+     for (int x : card_xs) {
+         ShopCard card;
+         card.x = x;
++        for (const auto& pact : pacts) {
++            if (std::abs(center(pact.rect) - x) <= text_distance) {
++                card.pacts.emplace(pact.text);
++            }
++        }
+         for (const auto& tr : results) {
+             const int cx = center(tr.rect);
+             const int cy = center_y(tr.rect);
+@@ -1404,6 +1417,34 @@ std::optional<StrongholdProtocolTaskPlugin::ShopCard>
+     return is_reward_shop(cards) ? shop_pick(cards, board, 0, -1) : std::nullopt;
+ }
+ 
++int StrongholdProtocolTaskPlugin::independent_score(const BoardState& board, const ShopCard& card)
++{
++    const auto copies = board.purchases.find(card.name);
++    std::set<std::string> teammates;
++    int fronts = 0;
++    for (const auto& [key, oper] : board.occ) {
++        if (board.unconfirmed_tiles.contains(key) || board.promotion_tiles.contains(key)) {
++            continue;
++        }
++        const auto& name = oper.first;
++        fronts += opening_front_priority(name) > 0;
++        const auto it = board.pacts.find(name);
++        if (name != card.name && it != board.pacts.end() &&
++            std::ranges::any_of(card.pacts, [&](const auto& pact) { return it->second.contains(pact); })) {
++            teammates.emplace(name);
++        }
++    }
++    return stronghold::independent::score({
++        card.tier,
++        StrongholdProtocol.priority(card.name),
++        copies == board.purchases.end() ? 0 : copies->second.unmerged,
++        static_cast<int>(teammates.size()),
++        board.squad.contains(card.name),
++        is_medic(card.name) && !field_medic_tier(board),
++        fronts < 2 && opening_front_priority(card.name) > 0,
++    });
++}
++
+ std::optional<StrongholdProtocolTaskPlugin::ShopCard> StrongholdProtocolTaskPlugin::shop_pick(
+     const std::vector<ShopCard>& cards,
+     const BoardState& board,
+@@ -1441,7 +1482,7 @@ std::optional<StrongholdProtocolTaskPlugin::ShopCard> StrongholdProtocolTaskPlug
+     };
+     std::optional<ShopCard> best;
+     const bool missing_medic = !field_medic_tier(board);
+-    std::tuple<bool, bool, std::pair<Group, int>, bool, int> best_score;
++    std::tuple<bool, bool, int, std::pair<Group, int>, bool, int> best_score;
+     for (const auto& card : cards) {
+         const bool free = card.cost == 0;
+         if (!card.is_oper || card.empty || card.cost < 0 || card.cost > gold || (!free && card.tier < 5)) {
+@@ -1455,6 +1496,7 @@ std::optional<StrongholdProtocolTaskPlugin::ShopCard> StrongholdProtocolTaskPlug
+         // 免费三选一必须领走一张。有合适的赠卡时才跳过多余的医疗。
+         const auto score = std::tuple { free,
+                                         !free || suitable,
++                                        StrongholdProtocol.independent() ? independent_score(board, card) : 0,
+                                         rank(card),
+                                         missing_medic && suitable && is_medic(card.name),
+                                         copies == board.purchases.end() ? 0 : copies->second.unmerged };
+@@ -1734,6 +1776,10 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_a
+             auto& copies = board.purchases[card.name];
+             count = ++copies.total;
+             ++copies.unmerged;
++            if (!card.pacts.empty()) {
++                board.pacts[card.name].insert(card.pacts.begin(), card.pacts.end());
++                LogInfo << "independent pact count" << card.name << card.pacts.size();
++            }
+         }
+         LogInfo << "bought:" << card.name << "cost" << card.cost << "tier" << card.tier << "purchases" << count;
+         if (!is_reward_shop(cards_after)) {
+@@ -1978,6 +2024,8 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
+         reconcile_bench_copies(board);
+         shop = read_shop(image, board);
+     }
++    const bool independent = StrongholdProtocol.independent();
++    bool rolling = false;
+     if (!shop.maxed) {
+         // 关闭干员详情或升级后，整排商店会横移。连续两帧文字与位置一致后才使用按钮和费用。
+         const auto settled_button = [&](bool after_confirm) -> std::optional<TextRect> {
+@@ -2023,11 +2071,28 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
+         auto button = settled_button(false);
+         shop = read_shop(image, board);
+         for (int i = 0; i < 8 && button && !shop.maxed && !need_exit(); ++i) {
++            const int current_level = independent && button->text == "upgrade" ? level(*button) : 0;
++            if (current_level == 5) {
++                const auto core_count = std::ranges::count_if(board.occ, [&](const auto& entry) {
++                    return entry.second.second >= 5 && !board.unconfirmed_tiles.contains(entry.first) &&
++                           !board.promotion_tiles.contains(entry.first);
++                });
++                rolling = stronghold::independent::roll_instead_of_upgrade(
++                    current_level,
++                    round,
++                    shop.gold.value_or(-1),
++                    shop.upgrade_cost.value_or(-1),
++                    static_cast<int>(core_count));
++                if (rolling) {
++                    LogInfo << "independent roll at V, round" << round << "field cores" << core_count;
++                    break;
++                }
++            }
+             if (shop.gold && shop.upgrade_cost && *shop.gold < *shop.upgrade_cost) {
+                 break;
+             }
+             const ShopInfo before = shop;
+-            const int old_level = level(*button);
++            const int old_level = current_level > 0 ? current_level : level(*button);
+             ProcessTask confirm(*this, { "StrongholdProtocol@UpgradeConfirmClick" });
+             if (button->text == "confirm") {
+                 confirm.set_reusable_image(image);
+@@ -2057,9 +2122,15 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
+                 break;
+             }
+         }
+-        if (!shop.maxed && !upgrade_pending && shop.gold != 0) {
++        if (!shop.maxed && !rolling && !upgrade_pending && shop.gold != 0) {
+             // 剩余资金买干员（资金不跨回合，不买装备）
+-            for (const auto& card : read_shop_cards(image)) {
++            auto shelf = read_shop_cards(image);
++            if (independent) {
++                std::stable_sort(shelf.begin(), shelf.end(), [&](const ShopCard& a, const ShopCard& b) {
++                    return independent_score(board, a) > independent_score(board, b);
++                });
++            }
++            for (const auto& card : shelf) {
+                 image = ctrler()->get_image();
+                 const auto gold = read_gold(image);
+                 if (gold == 0) {
+@@ -2076,8 +2147,8 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
+         }
+     }
+ 
+-    if (shop.maxed) {
+-        // 满级先领赠卡，再按本局偏好购买 V/VI 阶干员。
++    if (shop.maxed || rolling) {
++        // 先领赠卡，再按本局偏好购买 V/VI 阶干员。
+         std::string last_signature;
+         std::vector<int> skipped_slots;
+         bool refreshed = false;
+@@ -2113,13 +2184,31 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
+             const int available = slots_left(image).value_or(-1);
+             auto phase = ShopPhase::Maxed;
+             auto pick = shop_pick(cards, board, gold.value_or(99), available);
++            // 最后少于 4 金时，已无力购买五阶。优先补医疗、合成，或用四阶提升场上弱牌。
++            if (independent && !pick && gold && *gold > 0 && *gold < MinGoldToRefresh && available >= 0) {
++                for (const auto& card : cards) {
++                    if (!card.is_oper || card.empty || card.cost <= 0 || card.cost > *gold || card.name.empty() ||
++                        card.tier <= 0 || card.tier >= 5) {
++                        continue;
++                    }
++                    const auto it = board.purchases.find(card.name);
++                    const bool triple = it != board.purchases.end() && it->second.unmerged == 2;
++                    if ((card.tier == 4 || triple || (is_medic(card.name) && !field_medic_tier(board))) &&
++                        can_buy_card(board, card, ShopPhase::Early, available) &&
++                        (!pick || independent_score(board, card) > independent_score(board, *pick))) {
++                        phase = ShopPhase::Early;
++                        pick = card;
++                    }
++                }
++            }
+             if (!pick && gold) {
+                 phase = ShopPhase::FillVacancy;
+                 pick = vacancy_pick(cards, board, *gold, available);
+             }
+             if (pick) {
+-                LogInfo << (phase == ShopPhase::FillVacancy ? "buy to fill vacancy:" : "buy V/VI:") << pick->name
+-                        << "cost" << pick->cost;
++                LogInfo << (phase == ShopPhase::FillVacancy ? "buy to fill vacancy:"
++                                                            : phase == ShopPhase::Early ? "buy improvement:" : "buy V/VI:")
++                        << pick->name << "cost" << pick->cost;
+                 const auto result = buy_and_deploy(board, *pick, phase);
+                 if (m_bench_shop_unconfirmed) {
+                     return false;
+@@ -2505,6 +2594,8 @@ std::optional<StrongholdProtocolTaskPlugin::DeployTile> StrongholdProtocolTaskPl
+     }
+     std::optional<DeployTile> promotion_fallback;
+     std::optional<DeployTile> medic_swap;
++    std::optional<DeployTile> core_swap;
++    int weakest_core = StrongholdProtocol.priority(name);
+     DeployRank medic_swap_rank { 5, false };
+     const bool melee = opening_front_priority(name) > 0;
+     const auto pick_group = [&](const std::string& group,
+@@ -2548,6 +2639,22 @@ std::optional<StrongholdProtocolTaskPlugin::DeployTile> StrongholdProtocolTaskPl
+             const auto& [old_name, old_tier] = occupant->second;
+             const auto old_role = StrongholdProtocol.get_role(old_name);
+             const DeployRank old_rank { old_tier, board.elite_tiles.contains(tile.key) };
++            if (StrongholdProtocol.independent() && !medic && old_role != battle::Role::Medic && tier >= 5 &&
++                old_tier >= 5 && old_role != battle::Role::Unknown && old_role != battle::Role::Drone &&
++                melee == (opening_front_priority(old_name) > 0) && !board.unread_level_tiles.contains(tile.key)) {
++                const auto it = board.purchases.find(old_name);
++                const int copies = it == board.purchases.end() ? 0 : it->second.unmerged;
++                const int old_priority = StrongholdProtocol.priority(old_name);
++                if (old_priority < weakest_core && stronghold::independent::upgrade_core(
++                                                      StrongholdProtocol.priority(name),
++                                                      old_priority,
++                                                      copies,
++                                                      rank.elite,
++                                                      old_rank.elite)) {
++                    weakest_core = old_priority;
++                    core_swap = tile;
++                }
++            }
+             if (old_tier <= 0 || old_role == battle::Role::Unknown || old_role == battle::Role::Drone ||
+                 ((rank.elite || old_rank.elite) && rank < old_rank) ||
+                 (old_tier >= 5 && ((!rank.elite && !old_rank.elite) || rank <= old_rank))) {
+@@ -2599,6 +2706,9 @@ std::optional<StrongholdProtocolTaskPlugin::DeployTile> StrongholdProtocolTaskPl
+     if (auto tile = melee ? pick_group("safe", tiles.safe) : pick_group("path", tiles.path)) {
+         return tile;
+     }
++    if (!empty_only && core_swap) {
++        return core_swap;
++    }
+     return empty_only ? promotion_fallback : medic_swap;
+ }
+ 
+@@ -2908,7 +3018,8 @@ std::optional<Point> StrongholdProtocolTaskPlugin::deploy_from_bench(
+     const auto before_deploy = ctrler()->get_image();
+     const auto slots0 = slots_left(before_deploy);
+     const auto& tiles = StrongholdProtocol.get_tiles();
+-    if (slots0 == 0 && board.promotion_tiles.empty() && board.displaced.empty() && board.elite_tiles.empty() &&
++    if (!StrongholdProtocol.independent() && slots0 == 0 && board.promotion_tiles.empty() && board.displaced.empty() &&
++        board.elite_tiles.empty() &&
+         board.occ.size() == tiles.path.size() + tiles.safe.size() + tiles.rear.size() &&
+         std::ranges::all_of(board.occ, [](const auto& entry) { return entry.second.second >= 5; }) &&
+         std::ranges::none_of(board.purchases, [](const auto& bought) { return bought.second.promotions > 0; })) {
+diff --git a/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.h b/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.h
+index 53794a8..fb88717 100644
+--- a/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.h
++++ b/src/MaaCore/Task/Stronghold/StrongholdProtocolTaskPlugin.h
+@@ -58,6 +58,7 @@ private:
+         bool is_oper = false; // 是干员（非装备）
+         std::string name;     // 干员名（可能为空）
+         int name_left = -1;   // 卡面全名的左边界，用于比对同一架上的卡槽
++        std::set<std::string> pacts;
+     };
+ 
+     struct OpeningOper
+@@ -122,6 +123,7 @@ private:
+         // 两个素材格只腾出一个名额，第一次试放即可从名额变化确定精锐在哪一格。
+         std::map<std::string, std::string> promotion_partners;
+         std::map<std::string, std::pair<std::string, int>> occ; // 格位键（组名+序号）-> (干员名, 等阶)
++        std::unordered_map<std::string, std::set<std::string>> pacts; // 已买入干员的盟约
+     };
+ 
+     static Scene detect_scene(const cv::Mat& image);
+@@ -158,6 +160,7 @@ private:
+     ShopInfo read_shop(const cv::Mat& image, BoardState& board);
+     std::vector<ShopCard> read_shop_cards(const cv::Mat& image, const std::vector<ShopCard>& previous = {}) const;
+     static bool is_reward_shop(const std::vector<ShopCard>& cards);
++    static int independent_score(const BoardState& board, const ShopCard& card);
+     static void record_promotion(BoardState& board, const ShopCard& card, std::optional<int> slots_freed);
+     static void resolve_promotion_tile(BoardState& board, const std::string& key, bool occupied);
+     cv::Mat inspect_bench(const Point& bench, const cv::Mat& shop);
+diff --git a/src/MaaCore/Task/Stronghold/StrongholdIndependentPolicy.h b/src/MaaCore/Task/Stronghold/StrongholdIndependentPolicy.h
+new file mode 100644
+index 0000000..2bba703
+--- /dev/null
++++ b/src/MaaCore/Task/Stronghold/StrongholdIndependentPolicy.h
+@@ -0,0 +1,44 @@
++#pragma once
++
++#include <algorithm>
++
++namespace asst::stronghold::independent
++{
++// 五本后优先把未成型的阵容补强，避免把整轮经费用于升级。
++// 成型后仅在升本后仍可购入一名干员、且尚有若干回合时才投资六本。
++constexpr bool roll_instead_of_upgrade(int level, int round, int gold, int fee, int core_count)
++{
++    if (level != 5 || round < 8 || round > 15) {
++        return false;
++    }
++    return round > 12 || core_count < 4 || fee <= 0 || gold < fee + 4;
++}
++
++struct Candidate
++{
++    int tier;
++    int priority;
++    int copies;
++    int links; // 场上不同干员与候选人共享的盟约数，按干员计
++    bool squad;
++    bool missing_medic;
++    bool needed_front;
++};
++
++constexpr int score(Candidate c)
++{
++    // 五、六阶表示刷新门槛。优先凑齐三张晋升、补齐前排和医疗并叠加盟约。
++    int value = 9 * std::min(c.tier, 5) + 2 * std::max(0, c.tier - 5);
++    value += std::min(c.links, 4) * 5 + std::min(c.priority, 14) * 3 + (c.squad ? 7 : 0);
++    value += c.missing_medic ? 23 : 0;
++    value += c.needed_front ? 11 : 0;
++    value += c.copies == 2 ? 49 : (c.copies == 1 ? 8 : 0);
++    return value;
++}
++
++// 已经上场的五六阶只允许被明确更优的同类核心替换，不能因此拆掉精锐或晋升对子。
++constexpr bool upgrade_core(int priority, int old_priority, int old_copies, bool elite, bool old_elite)
++{
++    return !elite && !old_elite && old_copies < 2 && priority >= 6 && priority >= old_priority + 4;
++}
++}

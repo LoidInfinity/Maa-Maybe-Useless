@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../MaybeInstaller/Managed*.cs" />
+    <Compile Include="../Protocol.cs;../../MaybeInstaller/Package.cs;../../MaybeInstaller/Catalog.cs;../../MaybeInstaller/Inspection.cs" />
+  </ItemGroup>
+</Project>
