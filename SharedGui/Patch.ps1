@@ -92,14 +92,30 @@ $il.InsertBefore($at,$il.Create($op::Ldarg_0))
 $il.InsertBefore($at,$il.Create($op::Call,$getMode))
 $il.InsertBefore($at,$il.Create($op::Call,(Resolve-BridgeMethod IsBadge)))
 $il=$tip.Body.GetILProcessor()
-$at=$tipCall.Next
-$il.InsertBefore($at,$il.Create($op::Ldarg_0))
-$il.InsertBefore($at,$il.Create($op::Call,$getMode))
-$il.InsertBefore($at,$il.Create($op::Call,(Resolve-BridgeMethod Hint)))
+$scoreKey=$tip.Body.Instructions | Where-Object Operand -eq 'Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Score'
+$scoreCall=$scoreKey.Next
+while ($scoreCall -and $scoreCall.OpCode.Name -in 'ldnull','ldc.i4.0','ldc.i4.1') { $scoreCall=$scoreCall.Next }
+if ($scoreCall.Operand.Name -ne 'GetString') { throw "Score hint layout changed ($scoreCall)" }
+foreach ($call in @($tipCall,$scoreCall)) {
+    $at=$call.Next
+    $il.InsertBefore($at,$il.Create($op::Ldarg_0))
+    $il.InsertBefore($at,$il.Create($op::Call,$getMode))
+    $il.InsertBefore($at,$il.Create($op::Call,(Resolve-BridgeMethod Hint)))
+}
 $load=Get-SingleMethod $proxy AsstLoadResource
 if (!$load.IsStatic -or $start.Parameters[0].Name -ne 'mode') {throw 'Unexpected proxy signature'}
 $il=$start.Body.GetILProcessor()
 $at=$start.Body.Instructions[0]
+$stock=$il.Create($op::Pop)
+$il.InsertBefore($at,$il.Create($op::Ldarg_0))
+$il.InsertBefore($at,$il.Create($op::Ldarg_1))
+$il.InsertBefore($at,$il.Create($op::Ldarg_2))
+$il.InsertBefore($at,$il.Create($op::Call,(Resolve-BridgeMethod StartSimulation)))
+$il.InsertBefore($at,$il.Create($op::Dup))
+$il.InsertBefore($at,$il.Create($op::Ldc_I4_M1))
+$il.InsertBefore($at,$il.Create($op::Beq,$stock))
+$il.InsertBefore($at,$il.Create($op::Ret))
+$il.InsertBefore($at,$stock)
 $skip=$il.Create($op::Pop)
 $il.InsertBefore($at,$il.Create($op::Ldarga,$start.Parameters[0]))
 $il.InsertBefore($at,$il.Create($op::Call,(Resolve-BridgeMethod Profile)))

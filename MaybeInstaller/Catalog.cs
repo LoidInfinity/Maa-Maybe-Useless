@@ -7,6 +7,49 @@ using static Maybe.Package;
 
 namespace Maybe;
 
+// Only plugins may carry a SemVer prerelease suffix. Host and runtime
+// versions stay strictly numeric. Metadata is not part of the archive key.
+internal sealed partial class PluginVersion : IComparable<PluginVersion>
+{
+    [GeneratedRegex(@"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?\z",RegexOptions.CultureInvariant)]
+    private static partial Regex Format();
+    readonly Version core;
+    readonly string[] labels;
+    PluginVersion(Version core,string[] labels) {this.core=core;this.labels=labels;}
+    static bool Numeric(string s)=>s.All(char.IsAsciiDigit);
+    internal static PluginVersion Parse(string value)
+    {
+        if(value is {Length:>0 and <=96} && Format().IsMatch(value))
+        {
+            var parts=value.Split('-',2);
+            string[] tags=parts.Length==1?[]:parts[1].Split('.');
+            if(Version.TryParse(parts[0],out var core) &&
+               !tags.Any(t=>t.Length>1 && t[0]=='0' && Numeric(t))) return new(core,tags);
+        }
+        throw new InvalidDataException("插件版本号格式错误。");
+    }
+    internal static bool IsPrerelease(string value)=>Parse(value).labels.Length!=0;
+
+    public int CompareTo(PluginVersion? other)
+    {
+        if(other==null) return 1;
+        int result=core.CompareTo(other.core);
+        if(result!=0) return result;
+        if(labels.Length==0 || other.labels.Length==0)
+            return other.labels.Length.CompareTo(labels.Length);
+        for(int i=0;i<Math.Min(labels.Length,other.labels.Length);i++)
+        {
+            string a=labels[i],b=other.labels[i];
+            if(a==b) continue;
+            bool na=Numeric(a), nb=Numeric(b);
+            if(na!=nb) return na?-1:1;
+            if(na && a.Length!=b.Length) return a.Length.CompareTo(b.Length);
+            return string.CompareOrdinal(a,b);
+        }
+        return labels.Length.CompareTo(other.labels.Length);
+    }
+}
+
 internal record RuntimeBuild(string Version,int Api,string Features,Host Host,long Bytes,string Sha256)
 {
     public RuntimeStamp Stamp => new(Version,Api,Features,Host.Version,Host.Exe,Host.Gui,Host.Core);
@@ -15,7 +58,7 @@ internal record Catalog(int Schema, Entry[] Plugins,RuntimeBuild[] Runtimes);
 internal record Entry(string Id,string Name,string Summary,string[] Details,string[] Help,Release[] Releases,
                       string Icon="package")
 {
-    public Release Latest => Releases.MaxBy(r=>Version.Parse(r.Manifest.Version))!;
+    public Release Latest => Releases.MaxBy(r=>PluginVersion.Parse(r.Manifest.Version))!;
     public string Supported => string.Join("、", Latest.Manifest.Hosts.Select(h=>"v"+h.Version));
 }
 internal record Release(PackageInfo Manifest,long Bytes,string Sha256);
@@ -75,11 +118,13 @@ internal static partial class CatalogRules
             Need(plugin.Releases.Length is >0 and <=128 && plugin.Details.Length is >0 and <=12 && plugin.Help.Length<=20);
             foreach(var line in plugin.Details.Concat(plugin.Help)) CheckText(line);
             var versions=new HashSet<string>();
-            foreach(var r in plugin.Releases.OrderBy(r=>Version.Parse(r.Manifest.Version)))
+            foreach(var r in plugin.Releases)
             {
                 var info=r.Manifest;
-                Need(info.Id==plugin.Id && versions.Add(info.Version) && r.Bytes is >0 and <=100_000_000 && Digest().IsMatch(r.Sha256));
-                CheckVersion(info.Version);
+                // The rank plugin ships its own CPU model and OCR runtime.
+                long limit=plugin.Id=="protocolrank" ? 245_000_000 : 100_000_000;
+                Need(info.Id==plugin.Id && versions.Add(info.Version) && r.Bytes>0 && r.Bytes<=limit && Digest().IsMatch(r.Sha256));
+                _=PluginVersion.Parse(info.Version);
                 var hosts=new HashSet<string>();
                 var builds=new HashSet<string>();
                 Need(info.Runtime!=null && info.Extension?.Api==Extension.Current && info.Extension.Valid()
@@ -126,7 +171,7 @@ internal static partial class CatalogRules
 
 internal sealed partial class Store
 {
-    internal static readonly string Local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"maamaybeuseless","store-v1");
+    internal static readonly string Local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"maamaybeuseless","store-v2");
     const string Repo="LoidInfinity/Maa-Maybe-Useless";
     internal readonly string Root;
     readonly HttpClient client;
@@ -164,7 +209,7 @@ internal sealed partial class Store
                 timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
                 var token=timeout.Token;
                 using var request=new HttpRequestMessage(HttpMethod.Get,endpoints[i]);
-                request.Headers.UserAgent.ParseAdd("MMU/0.1.0");
+                request.Headers.UserAgent.ParseAdd("MMU/0.2.0");
                 request.Headers.Accept.ParseAdd("application/vnd.github.raw+json");
                 using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
                 response.EnsureSuccessStatusCode();
@@ -204,7 +249,7 @@ internal sealed partial class Store
         if(FromDisk) return new(Cached()??throw new InvalidDataException("本地插件目录缺失或格式异常。"),false,null);
         try
         {
-            var data=await Get("catalog-v1.json",4194304,16,null,stop);
+            var data=await Get("catalog-v2.json",4194304,16,null,stop);
             var catalog=CatalogRules.Parse(data);
             Save(Index,data);
             Current=catalog;
@@ -216,12 +261,79 @@ internal sealed partial class Store
             throw new IOException("无法获取 GitHub 插件目录，且本机无有效缓存。请检查网络后重试。",e);
         }
     }
+    // Keep large models off the catalog branch. The tag and asset are derived
+    // from the validated version, never from an arbitrary URL in the index.
+    async Task FetchRank(Release release,string path,Action<int>? progress,CancellationToken stop)
+    {
+        string version=release.Manifest.Version;
+        PluginVersion.Parse(version);
+        string tag="protocolrank-v"+version;
+        Uri url=new($"https://github.com/{Repo}/releases/download/{tag}/{tag}.zip");
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop);
+        timeout.CancelAfter(TimeSpan.FromMinutes(15));
+        var token=timeout.Token;
+        Directory.CreateDirectory(Root);
+        string temp=Path.Combine(Root,Guid.NewGuid().ToString("N")+".tmp");
+        try
+        {
+            for(int hop=0;hop<=3;hop++)
+            {
+                using var request=new HttpRequestMessage(HttpMethod.Get,url);
+                request.Headers.UserAgent.ParseAdd("MMU/0.2.0");
+                using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
+                if(response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.MovedPermanently or
+                   HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect or HttpStatusCode.SeeOther)
+                {
+                    var next=response.Headers.Location;
+                    if(next is not {IsAbsoluteUri:true} || next.Scheme!="https" || !next.IsDefaultPort ||
+                       next.UserInfo.Length!=0 || next.IdnHost is not ("release-assets.githubusercontent.com" or
+                       "objects.githubusercontent.com" or "github-releases.githubusercontent.com"))
+                        throw new InvalidDataException("插件下载重定向到了未经允许的地址。");
+                    url=next;
+                    continue;
+                }
+                response.EnsureSuccessStatusCode();
+                if(response.Content.Headers.ContentLength is long length && length!=release.Bytes)
+                    throw new InvalidDataException("插件附件大小与目录不符。");
+                using var hash=System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+                await using(var input=await response.Content.ReadAsStreamAsync(token))
+                await using(var file=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true))
+                {
+                    byte[] chunk=new byte[81920];
+                    int count,last=-1;
+                    long done=0;
+                    while((count=await input.ReadAsync(chunk,token))>0)
+                    {
+                        done+=count;
+                        if(done>release.Bytes) throw new InvalidDataException("插件附件超过目录标注的大小。");
+                        hash.AppendData(chunk,0,count);
+                        await file.WriteAsync(chunk.AsMemory(0,count),token);
+                        int now=(int)(100*done/release.Bytes);
+                        if(now!=last){last=now;progress?.Invoke(now);}
+                    }
+                    if(done!=release.Bytes || Convert.ToHexString(hash.GetHashAndReset())!=release.Sha256)
+                        throw new InvalidDataException("插件附件大小或 SHA-256 不符，已取消操作。");
+                    await file.FlushAsync(token);
+                }
+                token.ThrowIfCancellationRequested();
+                File.Move(temp,path,true);
+                return;
+            }
+            throw new InvalidDataException("插件地址重定向次数过多。");
+        }
+        finally { if(File.Exists(temp)) File.Delete(temp); }
+    }
     public async Task Fetch(Release release,Action<int>? progress=null,CancellationToken stop=default)
     {
         var path=Archive(release);
         var info=release.Manifest;
         if(File.Exists(path) && new FileInfo(path).Length==release.Bytes && Hash(path)==release.Sha256) return;
         if(FromDisk) throw new InvalidDataException("本地插件包缺失或 SHA-256 校验失败。");
+        if(info.Id=="protocolrank")
+        {
+            await FetchRank(release,path,progress,stop);
+            return;
+        }
         var data=await Get($"packages-v1/{info.Id}/{info.Version}.zip",(int)release.Bytes,180,progress,stop);
         if(data.Length!=release.Bytes || Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data))!=release.Sha256)
             throw new InvalidDataException("插件包大小或 SHA-256 不符，已取消操作。请同步目录后重试。");

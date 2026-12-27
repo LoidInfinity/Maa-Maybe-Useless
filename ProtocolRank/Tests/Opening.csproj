@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Level.cs;../Matchup.cs;../Briefing.cs;../Pacts.cs;../Pilot.cs" />
+    <EmbeddedResource Include="../Data/*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

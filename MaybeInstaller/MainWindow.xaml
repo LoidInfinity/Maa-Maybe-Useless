@@ -47,6 +47,12 @@
      <RadioButton Style="{StaticResource Nav}" x:Name="TabMain" IsChecked="True" Content="插件管理" Checked="ChangeTab"/>
      <RadioButton Style="{StaticResource Nav}" x:Name="TabHistory" Content="操作记录" Checked="ChangeTab"/>
      <RadioButton Style="{StaticResource Nav}" x:Name="TabHelp" Content="使用说明" Checked="ChangeTab"/>
+     <RadioButton Style="{StaticResource Nav}" x:Name="TabUpdate" Checked="ChangeTab" AutomationProperties.Name="软件更新">
+       <StackPanel Orientation="Horizontal">
+         <TextBlock Text="软件更新"/>
+         <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="{DynamicResource Accent}" Margin="7,2,0,0" Visibility="Collapsed"/>
+       </StackPanel>
+     </RadioButton>
    </UniformGrid>
 
    <Grid Grid.Row="2" x:Name="PageMain" Margin="30,21,30,20">
@@ -119,7 +125,7 @@
      </Border>
      <Border Grid.Column="2" Style="{StaticResource Outline}" x:Name="Card" Visibility="Collapsed">
       <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <DockPanel Margin="22,19,22,0">
         <Border x:Name="Badge" DockPanel.Dock="Right" CornerRadius="14" VerticalAlignment="Center" Padding="12,6" Background="{DynamicResource Fill}">
           <StackPanel Orientation="Horizontal">
@@ -143,17 +149,27 @@
          </Viewbox></Grid>
         </Border>
         <StackPanel VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock FontSize="20" FontWeight="DemiBold" x:Name="PluginTitle" TextTrimming="CharacterEllipsis"/>
-            <TextBlock x:Name="PluginVersion" Style="{StaticResource Caption}" Margin="10,4,0,0" FontFamily="Segoe UI"/>
-          </StackPanel>
-          <TextBlock x:Name="Summary" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" Foreground="{DynamicResource Secondary}"/>
+          <DockPanel LastChildFill="False">
+            <TextBlock FontSize="20" FontWeight="DemiBold" x:Name="PluginTitle" TextTrimming="CharacterEllipsis" MaxWidth="240"/>
+            <Border x:Name="ChannelBadge" CornerRadius="4" Padding="7,2" Margin="10,2,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="ChannelText" FontWeight="DemiBold" FontSize="12"/>
+            </Border>
+          </DockPanel>
+          <TextBlock x:Name="PluginVersion" Style="{StaticResource Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="Summary" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" Foreground="{DynamicResource Secondary}"/>
         </StackPanel>
        </DockPanel>
-       <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="22,12,18,12">
+       <Border x:Name="BetaWarning" Grid.Row="1" Background="{DynamicResource WarnSoft}" CornerRadius="5"
+               Padding="12,8" Margin="22,12,22,0" Visibility="Collapsed">
+         <DockPanel>
+           <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Margin="0,0,9,0" Foreground="{DynamicResource Warn}"/>
+           <TextBlock x:Name="WarningText" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Warn}"/>
+         </DockPanel>
+       </Border>
+       <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="22,12,18,12">
         <StackPanel x:Name="Details" VerticalAlignment="Center"/>
        </ScrollViewer>
-       <StackPanel Grid.Row="2">
+       <StackPanel Grid.Row="3">
        <Border x:Name="RuntimePanel" Visibility="Collapsed" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Padding="22,10">
         <DockPanel>
          <Button x:Name="RuntimeButton" DockPanel.Dock="Right" Click="RuntimeAction" Visibility="Collapsed" MinHeight="28" Content="更新环境" />
@@ -210,9 +226,65 @@
      </StackPanel>
    </ScrollViewer>
 
+   <Grid x:Name="PageUpdate" Grid.Row="2" Margin="30,21,30,20" Visibility="Collapsed">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,18">
+      <Button DockPanel.Dock="Right" x:Name="CheckButton" Click="CheckClick" VerticalAlignment="Center" MinWidth="116">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" Margin="0,0,8,0" Foreground="{DynamicResource Accent}"/>
+          <TextBlock x:Name="CheckText" Text="检查更新"/>
+        </StackPanel>
+      </Button>
+      <StackPanel Margin="0,0,16,0">
+        <TextBlock Style="{StaticResource Section}" Text="MMU 软件更新"/>
+        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" x:Name="UpdateSource" TextWrapping="Wrap"/>
+      </StackPanel>
+    </DockPanel>
+    <Border Grid.Row="1" Style="{StaticResource Outline}">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="22,20,22,0">
+          <TextBlock x:Name="CheckedAt" DockPanel.Dock="Right" Style="{StaticResource Caption}" Margin="14,0,0,0"/>
+          <Border Width="42" Height="42" CornerRadius="8" Background="{DynamicResource AccentSoft}" Margin="0,0,14,0">
+            <TextBlock x:Name="UpdateIcon" Style="{StaticResource Icon}" Text="&#xE895;" FontSize="21" Foreground="{DynamicResource Accent}"/>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="UpdateTitle" Text="检查是否有新版本" FontSize="17" FontWeight="DemiBold"/>
+            <TextBlock x:Name="UpdateStatus" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          </StackPanel>
+        </DockPanel>
+        <ScrollViewer Grid.Row="1" Margin="22,20,12,15" VerticalScrollBarVisibility="Auto" x:Name="UpdateNotes">
+          <StackPanel Margin="0,0,12,0">
+            <TextBlock x:Name="ReleaseTitle" FontWeight="DemiBold" FontSize="15" TextWrapping="Wrap"/>
+            <TextBlock x:Name="ReleaseNotes" Margin="0,8,0,0" LineHeight="23" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
+          </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" CornerRadius="0,0,7,7" Background="{DynamicResource Fill}" Padding="21,15">
+          <DockPanel>
+            <Button x:Name="InstallButton" Content="更新并重启" Style="{StaticResource Primary}" DockPanel.Dock="Right"
+                    VerticalAlignment="Center" Click="InstallUpdate" Margin="14,0,0,0" Visibility="Collapsed"/>
+            <Button x:Name="CancelButton" Content="取消下载" Click="CancelDownload" DockPanel.Dock="Right"
+                    VerticalAlignment="Center" Margin="14,0,0,0" Visibility="Collapsed"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="UpdateHint" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+              <ProgressBar x:Name="DownloadBar" Height="4" Minimum="0" Maximum="100" Margin="0,8,0,0"
+                           Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Border>
+   </Grid>
+
    <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Rule}" Padding="18,0,17,0">
     <DockPanel>
-      <TextBlock x:Name="FrameworkVersion" FontFamily="Segoe UI" Foreground="{DynamicResource Weak}" FontSize="12" DockPanel.Dock="Right"/>
+      <Button Style="{StaticResource Flat}" DockPanel.Dock="Right" ToolTip="查看 MMU 软件更新" Click="OpenUpdate">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="UpdateNotice" FontSize="12" Foreground="{DynamicResource Accent}" Margin="0,0,12,0" Visibility="Collapsed"/>
+          <TextBlock x:Name="FrameworkVersion" FontFamily="Segoe UI" Foreground="{DynamicResource Weak}" FontSize="12"/>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="10" Margin="8,1,0,0" Foreground="{DynamicResource Secondary}"/>
+        </StackPanel>
+      </Button>
       <Button Style="{StaticResource Flat}" x:Name="RefreshButton" Click="Refresh" Padding="7,2" VerticalAlignment="Center" ToolTip="刷新状态 (F5)">
        <StackPanel Orientation="Horizontal">
          <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="13" Margin="0,0,7,0"/>

@@ -1,0 +1,259 @@
+{
+  "MMURankEnter": {
+    "algorithm": "JustReturn",
+    "next": ["MMURankNetwork", "MMURankSync", "MMURankSeek", "MMURankIndependent"]
+  },
+  "MMURankIndependent": {
+    "template": "MMURankIndependent.png",
+    "roi": [972, 586, 308, 134],
+    "action": "Swipe",
+    "specificRect": [1099, 657, 2, 2],
+    "rectMove": [1099, 657, 2, 2],
+    "specialParams": [18, 0, 1, 1],
+    "postDelay": 1000,
+    "next": ["MMURankNetwork", "MMURankSync", "MMURankSeek", "MMURankIndependent"],
+    "maxTimes": 3
+  },
+  "MMURankSeek": {
+    "template": "MMURankStart.png",
+    "roi": [967, 580, 313, 140],
+    "templThreshold": 0.88,
+    "action": "Swipe",
+    "specificRect": [1068, 156, 5, 5],
+    "rectMove": [1068, 561, 5, 5],
+    "specialParams": [32, 0, 1, 1],
+    "postDelay": 2500,
+    "next": ["MMURankNetwork", "MMURankCollect", "MMURankRead"]
+  },
+  "MMURankRead": {
+    "template": "MMURankStart.png",
+    "roi": [967, 580, 313, 140],
+    "templThreshold": 0.88,
+    "postDelay": 1100
+  },
+  "MMURankBegin": {
+    "template": "MMURankStart.png",
+    "roi": [967, 580, 313, 140],
+    "templThreshold": 0.88,
+    "action": "Swipe",
+    "specificRect": [1099, 657, 2, 2],
+    "rectMove": [1099, 657, 2, 2],
+    "specialParams": [18, 0, 1, 1],
+    "postDelay": 1800,
+    "next": ["MMURankNetwork", "MMURankWaiting", "MMURankBrief", "MMURankBegin"],
+    "maxTimes": 3,
+    "exceededNext": ["MMURankBrief"]
+  },
+  "MMURankWaiting": {
+    "postDelay": 1600,
+    "algorithm": "OcrDetect",
+    "roi": [682, 615, 353, 94],
+    "cache": false,
+    "text": ["正在提交反馈", "等待重新连接", "正在重新连接"]
+  },
+  "MMURankWaitingPoll": {
+    "algorithm": "JustReturn",
+    "postDelay": 200,
+    "next": ["MMURankNetwork", "MMURankWaiting", "MMURankBrief", "MMURankBegin"]
+  },
+  "MMURankBrief": {
+    "algorithm": "OcrDetect",
+    "roi": [402, 5, 434, 77],
+    "cache": false,
+    "text": ["确认本局信息"],
+    "postDelay": 900,
+    "next": ["MMURankLeader", "MMURankLeaderSkip"]
+  },
+  "MMURankLeader": {
+    "algorithm": "OcrDetect",
+    "roi": [1036, 355, 230, 84],
+    "cache": false,
+    "text": [],
+    "next": ["MMURankEffect1", "MMURankEffect1Skip"]
+  },
+  "MMURankEffect1": {
+    "algorithm": "OcrDetect",
+    "roi": [1036, 449, 220, 40],
+    "cache": false,
+    "text": [],
+    "next": ["MMURankEffect2", "MMURankEffect2Skip"]
+  },
+  "MMURankEffect2": {
+    "algorithm": "OcrDetect",
+    "roi": [1036, 501, 220, 40],
+    "cache": false,
+    "text": [],
+    "next": ["MMURankPlan"]
+  },
+  "MMURankSync": {
+    "postDelay": 1600,
+    "algorithm": "OcrDetect",
+    "roi": [682, 615, 353, 94],
+    "cache": false,
+    "text": ["正在提交反馈", "等待重新连接", "正在重新连接"]
+  },
+  "MMURankSyncPoll": {
+    "algorithm": "JustReturn",
+    "postDelay": 200,
+    "next": ["MMURankNetwork", "MMURankSync", "MMURankSeek", "MMURankIndependent"]
+  },
+  "MMURankCollect": {
+    "postDelay": 1600,
+    "algorithm": "OcrDetect",
+    "roi": [670, 594, 417, 124],
+    "cache": false,
+    "text": ["正在提交反馈", "等待重新连接", "正在重新连接"]
+  },
+  "MMURankCollectPoll": {
+    "algorithm": "JustReturn",
+    "postDelay": 200,
+    "next": ["MMURankNetwork", "MMURankCollect", "MMURankRead"]
+  },
+  "MMURankLeaderSkip": {
+    "algorithm": "JustReturn",
+    "next": ["MMURankEffect1", "MMURankEffect1Skip"]
+  },
+  "MMURankEffect1Skip": {
+    "algorithm": "JustReturn",
+    "next": ["MMURankEffect2", "MMURankEffect2Skip"]
+  },
+  "MMURankEffect2Skip": {
+    "algorithm": "JustReturn",
+    "next": ["MMURankPlan"]
+  },
+  "MMURankPlan": {
+    "algorithm": "OcrDetect",
+    "roi": [402, 5, 434, 77],
+    "cache": false,
+    "text": ["确认本局信息"],
+    "postDelay": 1100
+  },
+  "MMURankLeft": {
+    "algorithm": "OcrDetect",
+    "roi": [402, 5, 434, 77],
+    "cache": false,
+    "text": ["确认本局信息"],
+    "action": "Swipe",
+    "specificRect": [234, 259, 2, 2],
+    "rectMove": [234, 259, 2, 2],
+    "specialParams": [18, 0, 1, 1],
+    "postDelay": 650,
+    "next": ["MMURankReady"]
+  },
+  "MMURankRight": {
+    "algorithm": "OcrDetect",
+    "roi": [402, 5, 434, 77],
+    "cache": false,
+    "text": ["确认本局信息"],
+    "action": "Swipe",
+    "specificRect": [659, 259, 2, 2],
+    "rectMove": [659, 259, 2, 2],
+    "specialParams": [18, 0, 1, 1],
+    "postDelay": 650,
+    "next": ["MMURankReady"]
+  },
+  "MMURankReady": {
+    "template": "MiniGame@SPA@ReadyScreen.png",
+    "roi": [952, 581, 265, 139],
+    "postDelay": 950
+  },
+  "MMURankObserve": {
+    "algorithm": "JustReturn",
+    "postDelay": 2100,
+    "next": ["MMURankNetwork", "MMURankTransit", "MMURankWatch"]
+  },
+  "MMURankTransit": {
+    "postDelay": 1600,
+    "algorithm": "OcrDetect",
+    "roi": [682, 615, 353, 94],
+    "cache": false,
+    "text": ["正在提交反馈", "等待重新连接", "正在重新连接"]
+  },
+  "MMURankTransitPoll": {
+    "algorithm": "JustReturn",
+    "postDelay": 200,
+    "next": ["MMURankNetwork", "MMURankTransit", "MMURankWatch"]
+  },
+  "MMURankSettling": {
+    "postDelay": 1600,
+    "algorithm": "OcrDetect",
+    "roi": [682, 615, 353, 94],
+    "cache": false,
+    "text": ["正在提交反馈", "等待重新连接", "正在重新连接"]
+  },
+  "MMURankSettlingPoll": {
+    "algorithm": "JustReturn",
+    "postDelay": 200,
+    "next": ["MMURankNetwork", "MMURankSettling", "MMURankVictory", "MMURankDefeat"]
+  },
+  "MMURankRecover": {
+    "algorithm": "JustReturn",
+    "postDelay": 1800
+  },
+  "MMURankNetwork": {
+    "postDelay": 2400,
+    "algorithm": "OcrDetect",
+    "roi": [356, 275, 574, 108],
+    "cache": false,
+    "text": ["连接超时", "请重新同步", "服务超时", "即将进行同步", "获取游戏协议版本失败", "获取网络配置失败"]
+  },
+  "MMURankWatch": {
+    "postDelay": 2400,
+    "algorithm": "JustReturn"
+  },
+  "MMURankReport": {
+    "algorithm": "JustReturn",
+    "next": ["MMURankNetwork", "MMURankSettling", "MMURankVictory", "MMURankDefeat"]
+  },
+  "MMURankVictory": {
+    "algorithm": "OcrDetect",
+    "roi": [50, 128, 570, 220],
+    "cache": false,
+    "text": ["模拟完成"],
+    "next": ["MMURankHome"]
+  },
+  "MMURankDefeat": {
+    "algorithm": "OcrDetect",
+    "roi": [50, 128, 570, 220],
+    "cache": false,
+    "text": ["模拟中断"],
+    "next": ["MMURankHome"]
+  },
+  "MMURankHome": {
+    "template": "MiniGame@SPA@ReturnHome.png",
+    "roi": [964, 590, 294, 130],
+    "action": "ClickSelf",
+    "postDelay": 2300
+  },
+  "MMURankExit": {
+    "algorithm": "OcrDetect",
+    "roi": [402, 5, 434, 77],
+    "cache": false,
+    "text": ["确认本局信息"],
+    "action": "Swipe",
+    "specificRect": [49, 43, 2, 2],
+    "rectMove": [49, 43, 2, 2],
+    "specialParams": [18, 0, 1, 1],
+    "postDelay": 600,
+    "maxTimes": 2,
+    "next": ["MMURankConfirmExit", "MMURankExit"]
+  },
+  "MMURankConfirmExit": {
+    "algorithm": "OcrDetect",
+    "roi": [446, 270, 402, 103],
+    "cache": false,
+    "text": ["确认退出模拟吗"],
+    "action": "Swipe",
+    "specificRect": [968, 481, 2, 2],
+    "rectMove": [968, 481, 2, 2],
+    "specialParams": [18, 0, 1, 1],
+    "postDelay": 1250,
+    "maxTimes": 2,
+    "next": ["MMURankRerolled", "MMURankConfirmExit"]
+  },
+  "MMURankRerolled": {
+    "template": "MMURankIndependent.png",
+    "roi": [972, 586, 308, 134],
+    "postDelay": 21000
+  }
+}

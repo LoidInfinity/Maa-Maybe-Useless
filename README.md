@@ -2,9 +2,13 @@
 
 MMU 是 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) 的第三方 Windows 插件管理器。可以按目录启动和关闭 MAA，查看已安装的插件，分别更新、修复或卸载它们。
 
-**[下载 MMU v0.1.0 预发行版 · Windows x64](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/download/v0.1.0/MMU-v0.1.0-win-x64.zip)**　｜　[版本说明](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/v0.1.0)　｜　[插件目录](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins)　｜　[反馈问题](https://github.com/LoidInfinity/Maa-Maybe-Useless/issues)
+**[下载 MMU v0.2.0 预发行版 · Windows x64](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/download/v0.2.0/MMU-v0.2.0-win-x64.zip)**　｜　[版本说明](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/v0.2.0)　｜　[插件目录](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins)　｜　[反馈问题](https://github.com/LoidInfinity/Maa-Maybe-Useless/issues)
 
 本次支持官方 Windows x64 版 **MAA v6.23.3、v6.23.4、v6.23.5**。首次使用需能访问 GitHub。压缩包仅包含管理器、使用说明和许可证。插件与共享运行环境在安装时按需下载。
+
+> **测试版提示**　[卫戍协议规程等级](ProtocolRank/README.md) 1.0.0-beta.1 会自动挑战当前可选的最高等级，确认 20 已解锁即停。测试版可能存在未知的问题，请谨慎使用。插件包约 172 MiB，按需下载，模型仅供非商业使用。
+
+MMU 0.2.0 会标明插件的稳定版和测试版。安装或更新到测试版时会再次提示风险。打开「软件更新」可以查看 MMU 本身的版本和更新说明。联网版在确认后下载、校验并重启安装器，本机预览版仅手动检查。
 
 ## 快速开始
 
@@ -17,11 +21,18 @@ MMU 是 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) �
 
 | 插件 | 当前版本 | 功能 |
 | --- | --- | --- |
+| [卫戍协议规程等级](ProtocolRank/README.md) | 1.0.0-beta.1 | 独立模拟冲级，解锁 20 即停。与角标补全可同时安装 |
 | 卫戍协议角标补全 | 1.0.1 | 独立模拟刷金色、彩色策略角标，优化商店刷新和阵容选择，支持「追随者们」 |
 | 训练室专精计划 | 1.0.1 | 按配置管理专精队列、预估材料缺口，支持随基建运行和自动合成 |
 | [深度干员识别](DeepRecognition/README.md) | 1.0.0 | 按需识别潜能、等级、精英化、技能专精和模组，保存可搜索的报告 |
 
-三个插件共用运行环境 v1.0.0。安装器会核对各插件的最低版本、能力和独占入口。普通插件更新只替换该插件。需要升级环境时，确认框会列出变更。也可点击「更新环境」单独升级。
+规程等级要求共享运行环境 v1.0.1。其余三个插件仍可使用 v1.0.0。安装器会核对各插件的最低版本、能力和独占入口。普通插件更新只替换该插件。需要升级环境时，确认框会列出变更。也可点击「更新环境」单独升级。
+
+### 卫戍协议规程等级
+
+在国服默认主题、16∶9 横屏和本机 ADB 下，先处理已有存档，停在「规程」个人模拟主页或独立模拟等级页。在「小工具 → 牛杂 → 卫戍协议」选择「规程等级（解锁 20）」启动。失败会重试，每局结算后核对实际可选的最高等级。首次使用请留意运行情况。已解锁 20 的账号不会进入战斗。
+
+感谢 [AlphaArk](https://github.com/Archettto/alpha-ark) 提供决策引擎与模型，感谢 [Arknights Stronghold AI](https://github.com/bluenight258/arknights-stronghold-ai) 提供视觉、操作和 CPU 适配。[实测范围与上游许可证](ProtocolRank/README.md)
 
 ### 卫戍协议角标补全
 
@@ -64,7 +75,7 @@ MMU 是 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) �
 
 ## 添加插件
 
-[主分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/main) 存放框架源码和插件开发材料，[plugins 分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins) 存放插件目录及按版本分开的安装包。新版插件可以单独发布，无需重编框架。
+[主分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/main) 存放框架源码和插件开发材料，[plugins 分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins) 存放目录和常规安装包。规程等级从同仓库的独立 [Release](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/protocolrank-v1.0.0-beta.1) 获取。新版插件可以单独发布，无需重编框架。
 
 - [框架构建与发布流程](BUILD.md) · [共享界面、插件入口与冲突处理](PLUGIN-PROTOCOL.md)
 - [界面补丁](SharedGui/Patch.ps1) · [核心补丁](MaybeCoreBuild/distribution/independent.patch) · [独立模拟资源](IndependentBuild/Independent/resource)

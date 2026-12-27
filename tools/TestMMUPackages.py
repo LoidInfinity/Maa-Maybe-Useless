@@ -27,9 +27,17 @@ def fixtures(store,output,alternate):
         add_plugin(data,out,dict(p,**{k:v for k,v in m.items() if k!="Id"}) |
                    dict(Version=ver,Runtime=dict(Minimum=minimum,Features=features)),assets)
         append(out)
+    if any(r["Version"]=="1.0.0" for r in source["Runtimes"]):
+        data["Runtimes"]=[r for r in data["Runtimes"] if r["Version"]=="1.0.0"]
+        data["Plugins"]=[p for p in data["Plugins"] if p["Id"]!="protocolrank"]
+        snapshot("before-rank")
+        data=deepcopy(source)
     update("1.0.2","1.0.0")
     snapshot("module")
-    for build in source["Runtimes"]:
+    latest={}
+    for build in sorted(source["Runtimes"],key=lambda r:tuple(map(int,r["Version"].split(".")))):
+        latest[build["Host"]["Version"]]=build
+    for build in latest.values():
         host=build["Host"]
         version=host["Version"]
         with ZipFile(store/"runtimes"/build["Version"]/(version+".zip")) as z:
@@ -44,10 +52,10 @@ def fixtures(store,output,alternate):
     update("1.1.0","1.1.0","training.synthesis,training.extra")
     snapshot("required")
     # A newer provider without a peer's capabilities may not evict that peer.
-    data["Runtimes"][-3]["Features"]="training.synthesis,training.extra"
+    next(r for r in data["Runtimes"] if r["Host"]["Version"]=="6.23.5" and r["Version"]=="1.1.0")["Features"]="training.synthesis,training.extra"
     snapshot("incompatible")
     data=json.loads((output/"required.json").read_bytes())
-    data["Plugins"][-1]["Releases"][-1]["Manifest"]["Extension"]["Hooks"]="stronghold.mode"
+    next(p for p in data["Plugins"] if p["Id"]=="deeprecognition")["Releases"][-1]["Manifest"]["Extension"]["Hooks"]="stronghold.mode"
     snapshot("collision")
     assert source==json.loads((store/"catalog.json").read_bytes())
     print("Independent update fixtures ready",output)

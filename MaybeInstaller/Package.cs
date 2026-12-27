@@ -59,7 +59,7 @@ internal sealed partial class Plugin(Entry entry, Release release, Store store)
                 Inspection.RejectLink(Path.Combine(place,Marker));
                 var receipt=current.GetReceipt(place);
                 var exe=Hash(Path.Combine(dir,"MAA.exe"));
-                var matched=item.Releases.Where(r=>r.Manifest.Hosts.Any(h=>h.Exe==exe)).OrderByDescending(r=>Version.Parse(r.Manifest.Version));
+                var matched=item.Releases.Where(r=>r.Manifest.Hosts.Any(h=>h.Exe==exe)).OrderByDescending(r=>PluginVersion.Parse(r.Manifest.Version));
                 var installed=item.Releases.FirstOrDefault(r=>r.Manifest.Version==receipt?.Version);
                 if(installed!=null && installed.Manifest.Hosts.Any(h=>h.Exe==exe)) return new(item,installed,store);
                 if(matched.FirstOrDefault() is {} compatible) return new(item,compatible,store);
@@ -70,9 +70,9 @@ internal sealed partial class Plugin(Entry entry, Release release, Store store)
     }
     public Plugin? Upgrade(Host old)
     {
-        var next=Entry.Releases.Where(r=>Version.Parse(r.Manifest.Version)>Version.Parse(Info.Version)
+        var next=Entry.Releases.Where(r=>PluginVersion.Parse(r.Manifest.Version).CompareTo(PluginVersion.Parse(Info.Version))>0
             && r.Manifest.Hosts.Any(h=>h.Exe==old.Exe && h.StockGui==old.StockGui && h.StockCore==old.StockCore))
-            .MaxBy(r=>Version.Parse(r.Manifest.Version));
+            .MaxBy(r=>PluginVersion.Parse(r.Manifest.Version));
         return next==null?null:new(Entry,next,Store);
     }
 
@@ -88,11 +88,12 @@ internal sealed partial class Plugin(Entry entry, Release release, Store store)
         file.Position=0;
         using var z=new ZipArchive(file,ZipArchiveMode.Read);
         long total=0;
+        long expandedLimit=Id=="protocolrank" ? 512L*1024*1024 : 268435456;
         void Write(string name,string target,string digest)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var part=z.GetEntry(name)??throw new InvalidDataException("插件包缺少 "+name);
-            if(part.Length>134217728 || (total+=part.Length)>268435456) throw new InvalidDataException("解压大小超出限制。");
+            if(part.Length>134217728 || (total+=part.Length)>expandedLimit) throw new InvalidDataException("解压大小超出限制。");
             using(var input=part.Open())
             using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None))
             {

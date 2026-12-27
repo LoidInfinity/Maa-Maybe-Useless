@@ -10,6 +10,7 @@ using MaaWpfGui.ViewModels.UI;
 using Newtonsoft.Json.Linq;
 using MaaWpfGui.Models;
 using MaaWpfGui.Models.AsstTasks;
+using Season = MaaWpfGui.Configuration.Single.Settings.StrongholdProtocolSeason;
 using Mode = MaaWpfGui.Utilities.ValueType.LocalizedEntry<string>;
 
 namespace Maybe;
@@ -32,6 +33,10 @@ public static class Bridge
     }
     static readonly List<Action<UserControl>> Panels = [];
     static readonly Hooks Active = new();
+    sealed record Simulation(Mode Entry, Func<string,string,string> Hint,
+        Func<AsstProxy,Season,bool> Start, Action Reset);
+    static readonly Dictionary<string,Simulation> Simulations = new(StringComparer.Ordinal);
+    static Simulation? previous;
 
     static Bridge()
     {
@@ -85,6 +90,7 @@ public static class Bridge
                     T Bind<T>(string name) where T : Delegate =>
                         entry.GetMethod(name, BindingFlags.Static | BindingFlags.Public)!.CreateDelegate<T>();
                     var h = new Hooks();
+                    Simulation? simulation = null;
                     foreach (var key in ext.Slots)
                         switch (key)
                         {
@@ -97,6 +103,12 @@ public static class Bridge
                                 h.QueueBox = Bind<Func<bool?>>("QueueBox");
                                 h.ReadBox = Bind<Action<JObject,int>>("ReadBox");
                                 break;
+                            case Extension.Modes when ext.Mode != null:
+                                var entryMode = Bind<Func<Mode>>("Entry")();
+                                if (entryMode.Value != ext.Mode) throw new InvalidDataException("Mode mismatch");
+                                simulation = new(entryMode, Bind<Func<string,string,string>>("Hint"),
+                                    Bind<Func<AsstProxy,Season,bool>>("Start"), Bind<Action>("Reset"));
+                                break;
                             case Extension.Modes:
                                 h.Modes = Bind<Func<Mode[], Mode[]>>("Modes");
                                 h.IsBadge = Bind<Func<string, bool>>("IsBadge");
@@ -105,6 +117,7 @@ public static class Bridge
                                 break;
                         }
                     // Publish only after every declared method has bound successfully.
+                    if (simulation != null) Simulations.Add(ext.Mode!,simulation);
                     registrations.Add(ext);
                     if (h.Attach != null) Panels.Add(h.Attach);
                     Active.AttachBox ??= h.AttachBox;
@@ -152,8 +165,30 @@ public static class Bridge
         return (ok, id > 0 ? [id] : []);
     }
     public static bool Owns(AsstSubTaskMsg? msg) => Active.Owns?.Invoke(msg) ?? false;
-    public static Mode[] Modes(Mode[] entries) => Active.Modes?.Invoke(entries) ?? entries;
+    public static Mode[] Modes(Mode[] entries)
+    {
+        var modes = Active.Modes?.Invoke(entries) ?? entries;
+        return [..modes, ..Simulations.Values.Select(s=>s.Entry)];
+    }
+
+    // -1 falls through to MAA's existing launcher, 0/1 are the extension's start result.
+    public static int StartSimulation(AsstProxy proxy, string mode, Season season)
+    {
+        if (previous==null && !Simulations.ContainsKey(mode)) return -1;
+        try
+        {
+            if (proxy.AsstRunning()) return 0;
+            previous?.Reset();
+            previous=null;
+            if (!Simulations.TryGetValue(mode,out var next)) return -1;
+            previous=next;
+            return next.Start(proxy,season) ? 1 : 0;
+        }
+        catch(Exception ex) { Trace.TraceWarning("Simulation start: {0}",ex); return 0; }
+    }
     public static bool IsBadge(bool original, string mode) => original || (Active.IsBadge?.Invoke(mode) ?? false);
-    public static string Hint(string original, string mode) => Active.Hint?.Invoke(original, mode) ?? original;
+    public static string Hint(string original, string mode) =>
+        Simulations.TryGetValue(mode,out var simulation) ? simulation.Hint(original,mode) :
+            Active.Hint?.Invoke(original, mode) ?? original;
     public static string? Profile(ref string mode) => Active.Profile?.Invoke(ref mode);
 }

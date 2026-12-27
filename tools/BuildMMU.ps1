@@ -18,6 +18,7 @@ param(
     [string]$InputRoot="$PSScriptRoot/../official",
     [string]$ExternalDir,
     [string]$CoreRoot,
+    [string]$RankArchives,
     [string]$CecilPath='C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Extensions\Microsoft\AppCAT\Mono.Cecil.dll',
     [string]$Stage="$PSScriptRoot/local/mmu/bin",
     [string]$Output="$PSScriptRoot/local/mmu/preview",
@@ -47,10 +48,11 @@ if (!$PackOnly) {
         $deps=if ($ExternalDir) { $ExternalDir } else { "$official/externals" }
         $deps=(Resolve-Path -LiteralPath $deps).Path
         $dir=New-Item -ItemType Directory -Path "$Stage/$version" -Force
-        foreach ($project in 'SharedGui','Stronghold','TrainingPlanner','DeepRecognition') {
+        foreach ($project in 'SharedGui','Stronghold','TrainingPlanner','DeepRecognition','ProtocolRank') {
             $moduleVersion=switch ($project) {
                 'Stronghold' { $manifest.Version }
                 'TrainingPlanner' { $training.Version }
+                'ProtocolRank' { (Get-Content -LiteralPath "$PSScriptRoot/protocolrank.json" -Raw -Encoding utf8 | ConvertFrom-Json).Version }
                 default { '1.0.0' }
             }
             dotnet build "$root/$project/$project.csproj" -c Release --artifacts-path "$dir/build" -o "$dir/$project" `
@@ -75,10 +77,12 @@ foreach ($version in $Versions) {
     if ($gui.Name -cne 'MAA' -or $gui.Version.ToString(3) -ne $version) { throw "GUI mismatch for $version" }
 }
 $catalogArgs=if ($OnlineLayout) { $Output,$Stage,'--online-layout' } else { "$Output/local-plugins",$Stage }
+if ($RankArchives) { $catalogArgs+=@('--rank-archives',$RankArchives) }
 python -B -X utf8 "$PSScriptRoot/MMUCatalog.py" bootstrap @catalogArgs --versions @Versions
 if ($LASTEXITCODE) { throw 'Catalog packaging failed' }
 if ($OnlineLayout -or $CatalogOnly) { return }
 dotnet publish "$root/MaybeInstaller/maamaybeuseless.csproj" -c Release -p:LocalPreview=true -o $Output -v:q
 if ($LASTEXITCODE) { throw 'Preview publish failed' }
 Copy-Item -LiteralPath "$root/LICENSE" -Destination "$Output/LICENSE"
-Copy-Item -LiteralPath "$root/MaybeInstaller/使用说明.txt" -Destination "$Output/使用说明.txt"
+Copy-Item -LiteralPath "$root/MaybeInstaller/本地预览说明.txt" -Destination "$Output/使用说明.txt"
+Copy-Item -LiteralPath "$root/ProtocolRank/README.md" -Destination "$Output/卫戍协议规程等级.md"

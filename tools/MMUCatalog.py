@@ -8,7 +8,7 @@ import re
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 FEATURES = {"stronghold":"stronghold.independent","training":"training.synthesis",
-            "deeprecognition":"operbox.deep"}
+            "deeprecognition":"operbox.deep","protocolrank":"stronghold.rank"}
 def digest(data):
     return sha256(data).hexdigest().upper()
 
@@ -19,6 +19,14 @@ def ver(version):
     if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)",version):
         raise ValueError("Expected a version like 1.0.0")
     return tuple(map(int,version.split(".")))
+
+def plugin_ver(version):
+    core,sep,labels=version.partition("-")
+    if len(version)>96 or not core.isascii() or any(n>2147483647 for n in ver(core)):
+        raise ValueError("Bad plugin version")
+    if sep and any(not re.fullmatch("[a-zA-Z0-9-]+",s) or
+                   (s.isdigit() and s.startswith("0") and len(s)>1) for s in labels.split(".")):
+        raise ValueError("Invalid plugin prerelease version")
 
 def archive(files):
     stream=BytesIO()
@@ -46,7 +54,7 @@ def add_runtime(data,output,meta,files):
 def add_plugin(data,output,meta,assets):
     key,version=meta["Id"],meta["Version"]
     if not re.fullmatch("[a-z][a-z0-9_-]{0,47}",key): raise ValueError("Bad plugin id")
-    ver(version)
+    plugin_ver(version)
     if not assets or any(name.startswith("/") or "\\" in name or ":" in name or
            set(name.split("/")) & {"",".",".."} or name.split("/")[-1].lower() in {"maa.dll","maacore.dll"}
            for name in assets):
@@ -92,7 +100,7 @@ def stronghold_assets(root,resources):
     assets[path]=json.dumps(tasks,ensure_ascii=False,indent=4).encode()
     return assets
 
-def bootstrap(stage,versions=None):
+def bootstrap(stage,versions=None,rank_archives=None,online=False):
     root=Path(__file__).resolve().parents[1]
     spec=json.loads((root/"manifest.json").read_bytes())
     hosts=[h for h in spec["Hosts"] if versions is None or h["Version"] in versions]
@@ -109,9 +117,10 @@ def bootstrap(stage,versions=None):
         markers=[("v"+build).encode(),b"independent roll at V",b"maybe_training_synthesis",b"maybe_deep"]
         if not all(marker in files["MaaCore.dll"] for marker in markers):
             raise ValueError("Missing native runtime features or wrong host for "+build)
-        add_runtime(data,output,dict(Version="1.0.0",Host=host,Features=",".join(FEATURES.values())),files)
+        add_runtime(data,output,dict(Version="1.0.1",Host=host,Features=",".join(FEATURES.values())),files)
 
     modules=[
+        ("protocolrank","ProtocolRank","Maybe.ProtocolRank","stronghold.mode","mmu_protocol_rank"),
         ("stronghold","Stronghold","Maybe.Stronghold","stronghold.mode","badge_independent"),
         ("training","TrainingPlanner","Maybe.Training","infrast.panel,infrast.submit,operprogress.filter","maybe_training_synthesis"),
         ("deeprecognition","DeepRecognition","Maybe.DeepRecognition","operbox.deep","maybe_deep"),
@@ -124,6 +133,18 @@ def bootstrap(stage,versions=None):
                   Runtime=dict(Minimum="1.0.0",Features=FEATURES[key]),
                   Baseline=spec["Baseline"] if key=="stronghold" else {})
         assets=stronghold_assets(root,spec["Resources"]) if key=="stronghold" else {}
+        if key=="protocolrank":
+            from ProtocolRankAssets import level_assets
+            meta["Extension"]["Mode"]=marker
+            meta["Runtime"]["Minimum"]="1.0.1"
+            meta["Baseline"]=spec["Baseline"]
+            from PrepareProtocolRank import runtime
+            assets=level_assets(root,stronghold_assets(root,spec["Resources"]))
+            for name,blob in runtime(rank_archives or root/"tools/local/protocol-rank"):
+                key_path="Pilot/"+name
+                if key_path in assets:
+                    raise ValueError("Duplicate asset: "+key_path)
+                assets[key_path]=blob
         if key=="training":
             path="Recovery/resource/tasks/MMUTrainingReturn.json"
             assets[path]=(root/project/path).read_bytes()
@@ -142,13 +163,14 @@ def main():
     parser.add_argument("metadata",type=Path,help="JSON file, or build stage for bootstrap")
     parser.add_argument("files",type=Path,nargs="?",help="component folder for plugin or runtime")
     parser.add_argument("--versions",nargs="+",help="subset of hosts to bootstrap")
-    parser.add_argument("--online-layout",action="store_true",help="Use catalog-v1.json in a local checkout")
+    parser.add_argument("--online-layout",action="store_true",help="Use catalog-v2.json in a local checkout")
+    parser.add_argument("--rank-archives",type=Path,help="Local preview input directory containing reference.zip and match-ai.zip")
     args=parser.parse_args()
-    index=args.store/("catalog-v1.json" if args.online_layout else "catalog.json")
+    index=args.store/("catalog-v2.json" if args.online_layout else "catalog.json")
     if args.action=="bootstrap":
         if args.files: parser.error("bootstrap requires just the output store and build stage")
         if index.exists(): raise FileExistsError(index)
-        data,output=bootstrap(args.metadata,args.versions)
+        data,output=bootstrap(args.metadata,args.versions,args.rank_archives,args.online_layout)
     else:
         if not args.files or args.versions: parser.error("Supply the metadata and component folder")
         data=json.loads(index.read_bytes())
@@ -158,7 +180,12 @@ def main():
         files={p.relative_to(args.files).as_posix():p.read_bytes() for p in args.files.rglob("*") if p.is_file()}
         (add_plugin if args.action=="plugin" else add_runtime)(data,output,meta,files)
     for name,blob in output.items():
-        path=args.store/name
+        if args.online_layout and name.startswith("packages-v1/protocolrank/"):
+            tag="protocolrank-v"+Path(name).stem
+            path=args.store.parent/"release-assets"/(tag+".zip")
+            print("Upload to the GitHub release for",tag,path)
+        else:
+            path=args.store/name
         if path.exists() and path.read_bytes()!=blob: raise FileExistsError(path)
         path.parent.mkdir(exist_ok=True,parents=True)
         if not path.exists():

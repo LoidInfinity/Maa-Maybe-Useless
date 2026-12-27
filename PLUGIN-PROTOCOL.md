@@ -1,6 +1,6 @@
 # MMU 插件协议 · API 1
 
-MMU 0.1.0 预发行版仅支持目录格式 `Schema = 1` 和扩展接口 `Api = 1`。安装器、共享运行环境与每个插件分别计版本。共享运行环境和三个插件均从 1.0.0 开始。协议号用于判断接口兼容性，发布组件时保留该编号。
+MMU 0.2.0 支持目录格式 `Schema = 1` 和扩展接口 `Api = 1`。安装器、共享运行环境与每个插件分别计版本。共享运行环境和三个插件均从 1.0.0 开始。协议号用于判断接口兼容性，发布组件时保留该编号。
 
 ## 分发结构
 
@@ -8,11 +8,15 @@ GitHub 的 `plugins` 分支提供在线目录。MMU 按需下载与目标 MAA �
 
 | 文件 | 内容 |
 | --- | --- |
-| `catalog-v1.json` | UTF-8 JSON，根字段为 `Schema`、`Plugins`、`Runtimes` |
+| `catalog-v2.json` | UTF-8 JSON，根字段为 `Schema`、`Plugins`、`Runtimes` |
 | `runtimes/<运行环境版本>/<MAA 版本>.zip` | 根目录仅有 `MAA.dll` 和 `MaaCore.dll`，一对文件对应一个官方构建 |
 | `packages-v1/<id>/<插件版本>.zip` | 根目录的 `manifest.json` 和 `assets/` 下的插件模块与资源 |
 
-版本号使用三段十进制整数，按数值比较。目录中的 `Sha256` 是 ZIP 的大写十六进制 SHA-256，`Bytes` 是 ZIP 字节数。目录最多 4 MiB，单个 ZIP 最多 100,000,000 字节。每个「插件 ID、插件版本」和「运行环境版本、MAA 版本」组合只发布一次。更新时追加记录，保留已发布的清单供 MMU 核验安装状态。
+运行环境和 MAA 宿主版本使用三段十进制整数。MMU 0.2.0 起，插件版本可带 SemVer 预发布后缀，例如 `1.0.0-beta.1`。同一基础版本下，`beta.2` 早于 `beta.10`，所有预发布版都早于稳定版。带后缀的插件显示为测试版，安装和更新时提示风险。版本字符串最长 96 字符，不支持构建元数据。旧版 MMU 无法解析带预发布后缀的插件目录。0.1.0 仍使用 `catalog-v1.json`。0.2.0 使用 `catalog-v2.json`，内部 Schema 仍为 1，缓存目录分开。
+
+规程等级在线包由同仓库独立 Release 提供，标签为 `protocolrank-v<插件版本>`，附件为 `protocolrank-v<插件版本>.zip`。安装器根据受校验的版本号构造路径，限定下载重定向目标并核对完整文件的大小和 SHA-256。离线模式仍使用 `packages-v1/protocolrank/<插件版本>.zip`。
+
+目录中的 `Sha256` 是 ZIP 的大写十六进制 SHA-256，`Bytes` 是 ZIP 字节数。目录最多 4 MiB，常规 ZIP 最多 100,000,000 字节。`protocolrank` 随包带 CPU 模型及识别运行库，压缩上限为 245,000,000 字节，解压合计上限为 512 MiB，单个文件仍限 128 MiB。每个「插件 ID、插件版本」和「运行环境版本、MAA 版本」组合只发布一次。更新时追加记录，保留已发布的清单供 MMU 核验安装状态。
 
 ### 共享运行环境
 
@@ -57,8 +61,11 @@ GitHub 的 `plugins` 分支提供在线目录。MMU 按需下载与目标 MAA �
 | `infrast.panel` | 共享 | `void Attach(UserControl panel)` 按插件 ID 顺序调用。只追加自己的控件。 |
 | `infrast.submit` | 独占 | `(bool?, IEnumerable<int>) Append(AsstProxy proxy, AsstProxy.TaskType kind, AsstBaseTask task)` 提交基建和附加任务，返回结果及有效任务 ID。 |
 | `operprogress.filter` | 独占 | `bool Owns(AsstSubTaskMsg? msg)` 仅对自己接收的消息返回 true。 |
-| `stronghold.mode` | 独占 | `Modes`、`IsBadge`、`Hint` 和 `Profile` 一起处理模式、角标参数、提示及资源选择。签名见[卫戍模块](Stronghold/Plugin.cs)。 |
+| `stronghold.mode`，未设置 `Mode` | 仅一个 | `Modes`、`IsBadge`、`Hint` 和 `Profile` 一起处理模式、角标参数、提示及资源选择。签名见[卫戍模块](Stronghold/Plugin.cs)。 |
+| `stronghold.mode`，设置 `Mode` | 按模式 ID 独占 | `Entry()` 返回模式项，`Hint(original,mode)` 返回说明，`Start(proxy,season)` 仅运行自己的任务，`Reset()` 释放回调与子进程。见[规程等级模块](ProtocolRank/Plugin.cs)。 |
 | `operbox.deep` | 独占 | `void AttachBox(UserControl panel)` 添加控件，`bool? QueueBox()` 返回空值时交给 MAA，`void ReadBox(JObject data, int id)` 按任务 ID 处理回调。 |
+
+共享运行环境 1.0.1 新增 `stronghold.rank`，支持卫戍协议的具名模式。声明可选的 `Extension.Mode` 时，`Hooks` 必须仅为 `stronghold.mode`，标识以 `mmu_` 开头，只能包含小写英文字母、数字和下划线，最长 48 字符，须与 `Entry().Value` 一致。多个插件可以提供不同的模式，原角标插件保留未具名入口。具名模式应声明最低环境版本和所需能力。规程等级使用 `mmu_protocol_rank`，所有关卡任务和模板都用 `MMURank` 前缀。
 
 协议校验见 [Protocol.cs](SharedGui/Protocol.cs)，入口绑定见 [Bridge.cs](SharedGui/Bridge.cs)。使用已有入口和能力的插件可单独发布。增加新的入口需要同步更新安装器校验和运行环境中的绑定，新增原生行为需要更新共享核心。请避免多个插件占用同一独占入口或修改同一份公共资源。
 

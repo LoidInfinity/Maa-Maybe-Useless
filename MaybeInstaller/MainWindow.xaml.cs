@@ -24,7 +24,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        FrameworkVersion.Text=$"MMU   v{typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}{(store.FromDisk?"-local":"")}";
+        string version=$"v{SelfUpdate.CurrentVersion}{(store.FromDisk?"-local":"")}";
+        FrameworkVersion.Text="MMU   "+version;
+        UpdateSource.Text=$"当前版本 {version}    ·    GitHub / LoidInfinity / Maa-Maybe-Useless";
+        UpdateStatus.Text=store.FromDisk?"本地预览版支持手动检查和查看更新说明。":"启动时自动检查，有新版本时会在这里提醒。";
+        ShowCurrentNotes();
+        UpdateHint.Text=UpdateScope;
         typed.Tick+=async (_,_)=>{typed.Stop(); await Inspect(Input.Text,true);};
         watcher.Tick+=async (_,_)=>await Watch();
         StateChanged+=(_,_)=>{
@@ -42,10 +47,16 @@ public partial class MainWindow : Window
     Plugin? engine;
     bool syncing;
     readonly Dictionary<string,TextBlock> labels=new();
+    readonly Dictionary<string,Border> channels=new();
+    const string BetaCaution="测试版插件可能存在未知的问题，请谨慎使用。";
+    FrameworkUpdate? offer;
+    bool checking;
+    CancellationTokenSource? downloading;
 
     async void OnLoad(object sender,RoutedEventArgs e)
     {
         ShowHelp();
+        if(!store.FromDisk) _=CheckFramework();
         var previous=store.Cached();
         if(previous!=null) LoadEntries(previous);
         await Search(false);
@@ -61,6 +72,7 @@ public partial class MainWindow : Window
         AddSection("02   安装与共存","左侧选择插件，点击右侧安装按钮。安装器会校验 SHA-256 并备份原版文件。插件共用一套运行环境。首次安装自动配置，普通更新只替换选中的插件。卸载最后一个插件后恢复原版 MAA。");
         AddSection("03   共享运行环境","MMU 会核对所有已安装插件的接口和最低版本。需要新环境时会随插件升级，也可点击「更新环境」单独升级。");
         AddSection("04   同步与还原","点击插件目录右上角的刷新按钮检查新插件和更新。网络不可用时会使用缓存。卸载不需要下载。不要手动删除 maamaybeuseless 下的备份，建议更新 MAA 前先卸载插件。");
+        AddSection("05   版本与更新",BetaCaution+" 请在「软件更新」中查看 MMU 的新版本及更新说明。"+(store.FromDisk?"本地预览版只支持手动检查。":"确认后才会下载更新并重启 MMU。"));
         if(selected!=null)
             foreach(var (line,i) in selected.Help.Select((line,i)=>(line,i)))
                 AddSection($"{selected.Name}   ·   {i+1:00}",line);
@@ -71,6 +83,7 @@ public partial class MainWindow : Window
     {
         if(syncing||busy)return;
         syncing=true;
+        UpdateButtonState();
         MaaButton.IsEnabled=false;
         Reload.IsEnabled=false;
         Retry.Visibility=Visibility.Collapsed;
@@ -100,7 +113,7 @@ public partial class MainWindow : Window
         }
         catch(OperationCanceledException) {}
         catch(Exception) when(shutdown.IsCancellationRequested) {}
-        finally {syncing=false;Reload.IsEnabled=!busy;PaintProcess(maa);}
+        finally {syncing=false;Reload.IsEnabled=!busy;PaintProcess(maa);UpdateButtonState();}
     }
     void LoadEntries(Catalog catalog)
     {
@@ -115,14 +128,21 @@ public partial class MainWindow : Window
     {
         Choices.Children.Clear();
         labels.Clear();
+        channels.Clear();
         foreach(var item in entries)
         {
             var panel=new StackPanel{Width=138};
             var heading=new TextBlock{Text=item.Name,FontSize=15,FontWeight=FontWeights.DemiBold,TextTrimming=TextTrimming.CharacterEllipsis};
             heading.SetResourceReference(TextBlock.ForegroundProperty,selected==item?"Accent":"Ink");
-            var label=new TextBlock{Text="正在检查…",Margin=new Thickness(0,6,0,0),Style=(Style)FindResource("Caption"),FontSize=12};
+            var line=new DockPanel{Margin=new Thickness(0,6,0,0)};
+            var chip=new Border{CornerRadius=new CornerRadius(3),Padding=new Thickness(5,1,5,1),
+                Margin=new Thickness(0,0,8,0),Child=new TextBlock{FontSize=11}};
+            channels[item.Id]=chip;
+            PaintChannel(chip,item.Latest.Manifest.Version);
+            var label=new TextBlock{Text="正在检查…",Style=(Style)FindResource("Caption"),FontSize=12,TextTrimming=TextTrimming.CharacterEllipsis};
             labels[item.Id]=label;
-            panel.Children.Add(heading);panel.Children.Add(label);
+            line.Children.Add(chip);line.Children.Add(label);
+            panel.Children.Add(heading);panel.Children.Add(line);
             var button=new Button{Content=panel,ToolTip=item.Summary,Margin=new Thickness(0,1,0,6),Padding=new Thickness(4,12,4,12)};
             button.SetResourceReference(BackgroundProperty,selected==item?"AccentSoft":"Surface");
             button.SetResourceReference(BorderBrushProperty,selected==item?"Accent":"Rule");
@@ -133,6 +153,30 @@ public partial class MainWindow : Window
             Choices.Children.Add(button);
         }
     }
+    static void PaintChannel(Border chip,string version)
+    {
+        bool beta=Maybe.PluginVersion.IsPrerelease(version);
+        var text=(TextBlock)chip.Child;
+        text.Text=beta?"测试版":"稳定版";
+        text.SetResourceReference(TextBlock.ForegroundProperty,beta?"Warn":"Good");
+        chip.SetResourceReference(Border.BackgroundProperty,beta?"WarnSoft":"GoodSoft");
+        chip.ToolTip="v"+version;
+    }
+    static Release TargetRelease(Plugin plugin,Status status) =>
+        status is {State:Mode.Upgrade,Host:{} host} ? plugin.Upgrade(host)?.Release??plugin.Release : plugin.Release;
+
+    void DisplayRelease(Release release,string? installed=null)
+    {
+        string version=release.Manifest.Version;
+        bool beta=Maybe.PluginVersion.IsPrerelease(version);
+        bool previousBeta=installed!=null && Maybe.PluginVersion.IsPrerelease(installed);
+        PaintChannel(ChannelBadge,version);
+        string previous=installed!=null && installed!=version?$"已装 v{installed}  →  ":"";
+        PluginVersion.Text=$"{previous}v{version}   ·   {release.Bytes/1048576.0:0.##} MB";
+        PluginVersion.ToolTip=PluginVersion.Text;
+        WarningText.Text=beta?BetaCaution:"当前安装的是测试版，可能存在未知的问题，请谨慎使用。";
+        BetaWarning.Visibility=beta||previousBeta?Visibility.Visible:Visibility.Collapsed;
+    }
     void ShowCard()
     {
         if(selected==null)return;
@@ -142,7 +186,9 @@ public partial class MainWindow : Window
         Shield.Visibility=selected.Icon=="shield"?Visibility.Visible:Visibility.Collapsed;
         GenericIcon.Text=selected.Icon switch { "training"=>"\uE7BE", "recognition"=>"\uE721", _=>"\uE74C" };
         GenericIcon.Visibility=selected.Icon=="shield"?Visibility.Collapsed:Visibility.Visible;
-        PluginVersion.Text="v"+selected.Latest.Manifest.Version;
+        PluginTitle.ToolTip=selected.Name;
+        Summary.ToolTip=selected.Summary;
+        DisplayRelease(selected.Latest);
         Details.Children.Clear();
         foreach(var line in selected.Details)
         {
@@ -188,12 +234,156 @@ public partial class MainWindow : Window
 
     void ChangeTab(object sender,RoutedEventArgs e)
     {
-        if(PageMain==null) return;
+        if(PageUpdate==null) return;
         PageMain.Visibility=TabMain.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
         PageHistory.Visibility=TabHistory.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
         PageHelp.Visibility=TabHelp.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+        PageUpdate.Visibility=TabUpdate.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
         if(TabHistory.IsChecked==true) RenderLog();
     }
+    string UpdateScope=>store.FromDisk?"本地预览版不会替换程序。":"更新只替换 MMU，保留 MAA、插件和个人设置。";
+
+    void ShowCurrentNotes()
+    {
+        ReleaseTitle.Text="本版本更新内容";
+        ReleaseNotes.Text=
+            "•  插件目录区分稳定版和测试版。安装或更新测试版插件前会提示风险。\n\n"+
+            "•  规程等级和角标补全可以同时安装，两种模式共用一套运行环境。\n\n"+
+            "•  在「软件更新」查看 MMU 的新版本与发行说明。插件更新仍在「插件管理」中进行。";
+    }
+    void UpdateButtonState()
+    {
+        bool working=downloading!=null;
+        CheckButton.IsEnabled=!checking && !working;
+        CheckText.Text=checking?"检查中…":"检查更新";
+        InstallButton.Visibility=offer!=null && !working && !store.FromDisk ? Visibility.Visible : Visibility.Collapsed;
+        InstallButton.IsEnabled=!checking && !busy && !syncing;
+        UpdateDot.Visibility=UpdateNotice.Visibility=offer!=null?Visibility.Visible:Visibility.Collapsed;
+        UpdateNotice.Text=offer==null?"":$"发现新版 v{offer.Version}";
+        CancelButton.Visibility=DownloadBar.Visibility=working ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    async void OpenUpdate(object sender,RoutedEventArgs e)
+    {
+        if(busy)return;
+        TabUpdate.IsChecked=true;
+        if(offer==null)await CheckFramework();
+    }
+    async void CheckClick(object sender,RoutedEventArgs e)=>await CheckFramework();
+
+    async Task CheckFramework()
+    {
+        if(busy || checking || shutdown.IsCancellationRequested)return;
+        checking=true;
+        UpdateButtonState();
+        UpdateTitle.Text="正在检查更新…";
+        UpdateHint.Text=UpdateScope;
+        UpdateIcon.Text="\uE72C";
+        UpdateIcon.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
+        UpdateStatus.Text="正在从 GitHub 获取 MMU 版本信息。";
+        try
+        {
+            var found=await SelfUpdate.CheckAsync(shutdown.Token);
+            if(shutdown.IsCancellationRequested)return;
+            offer=found;
+            CheckedAt.Text=$"上次检查  {DateTime.Now:MM-dd HH:mm}";
+            UpdateNotes.ScrollToTop();
+            if(found==null)
+            {
+                UpdateTitle.Text="已是最新版本";
+                UpdateIcon.Text="\uE73E";
+                UpdateIcon.SetResourceReference(TextBlock.ForegroundProperty,"Good");
+                UpdateStatus.Text=SelfUpdate.SourceStatus.Length==0?"没有发现更新的 MMU 版本。":SelfUpdate.SourceStatus;
+                ShowCurrentNotes();
+            }
+            else
+            {
+                UpdateIcon.Text="\uE896";
+                UpdateTitle.Text=$"发现新版本 v{found.Version}";
+                string channel=found.FromFeed?"发布渠道未标明":found.Prerelease?"预发行版":"稳定版";
+                UpdateStatus.Text=$"{channel}   ·   Windows x64   ·   {found.Bytes/1048576.0:0.##} MB"+
+                    (found.FromFeed?"\n"+SelfUpdate.SourceStatus:"");
+                ReleaseTitle.Text=string.IsNullOrWhiteSpace(found.Title)?"更新说明":found.Title;
+                ReleaseNotes.Text=string.IsNullOrWhiteSpace(found.Notes)?"此版本未提供更新说明。":found.Notes.Trim();
+            }
+        }
+        catch(Exception ex)
+        {
+            if(shutdown.IsCancellationRequested)return;
+            UpdateIcon.Text="\uE7BA";
+            UpdateIcon.SetResourceReference(TextBlock.ForegroundProperty,"Warn");
+            UpdateTitle.Text="检查更新失败";
+            UpdateStatus.Text=SelfUpdate.SourceStatus.Length>0 ? SelfUpdate.SourceStatus :
+                ex is OperationCanceledException?"连接超时，请稍后重试。":ex.GetBaseException().Message;
+            offer=null;
+            ShowCurrentNotes();
+        }
+        finally
+        {
+            checking=false;
+            UpdateButtonState();
+        }
+    }
+
+    void CancelDownload(object sender,RoutedEventArgs e)
+    {
+        CancelButton.IsEnabled=false;
+        UpdateHint.Text="正在取消下载…";
+        downloading?.Cancel();
+    }
+
+    async void InstallUpdate(object sender,RoutedEventArgs e)
+    {
+        if(store.FromDisk || busy || checking || syncing || offer is not {} update)return;
+        string caution=update.FromFeed?"GitHub 订阅源未标明是否为预发行版，请谨慎使用。\n\n":update.Prerelease?"这是预发行版，可能存在未知的问题，请谨慎使用。\n\n":"";
+        if(MessageBox.Show(this,$"{caution}下载并安装 MMU v{update.Version}？\n\n安装后将自动重启 MMU。MAA、插件和个人设置会保留。",
+                "MMU 软件更新",MessageBoxButton.OKCancel,update.Prerelease?MessageBoxImage.Warning:MessageBoxImage.Question,
+                MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
+        busy=true;
+        ++token;
+        typed.Stop();
+        using var download=CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        downloading=download;
+        CancelButton.IsEnabled=true;
+        Navigation.IsEnabled=RefreshButton.IsEnabled=false;
+        DownloadBar.Value=0;
+        UpdateHint.Text="正在连接 GitHub…";
+        UpdateButtonState();
+        var progress=new Progress<int>(n=>{
+            if(downloading!=download || download.IsCancellationRequested)return;
+            DownloadBar.Value=Math.Clamp(n,0,100);
+            CancelButton.IsEnabled=n<96;
+            UpdateHint.Text=n switch {
+                <96=>$"正在下载 MMU   {n}%",
+                <98=>"正在核对程序版本…",
+                _=>"更新包已通过校验，即将重启 MMU…"
+            };
+        });
+        bool restart=false;
+        try
+        {
+            await SelfUpdate.InstallAsync(update,progress,download.Token);
+            restart=true;
+        }
+        catch(OperationCanceledException)
+        {
+            UpdateHint.Text=download.IsCancellationRequested?"已取消更新。":"下载超时，请检查网络后重试。";
+        }
+        catch(Exception ex)
+        {
+            UpdateHint.Text="未能完成更新。"+ex.GetBaseException().Message;
+        }
+        finally
+        {
+            downloading=null;
+            busy=false;
+            Navigation.IsEnabled=RefreshButton.IsEnabled=true;
+            UpdateButtonState();
+        }
+        if(restart)Application.Current.Shutdown();
+        else await Inspect(Input.Text,false);
+    }
+
     void AddSection(string title,string content)
     {
         Articles.Children.Add(new TextBlock{Text=title,FontWeight=FontWeights.DemiBold});
@@ -276,13 +466,15 @@ public partial class MainWindow : Window
         foreach(var (p,s) in results)
         {
             var label=labels[p.Id];
-            label.Text=$"v{s.Receipt?.Version??p.Info.Version}   ·   {s.Label}";
+            PaintChannel(channels[p.Id],TargetRelease(p,s).Manifest.Version);
+            label.Text=s.Label;
+            label.ToolTip=$"v{s.Receipt?.Version??p.Info.Version}   ·   {s.Label}";
             label.SetResourceReference(TextBlock.ForegroundProperty,s.State switch{
                 Mode.Installed=>"Good", Mode.Clean or Mode.Invalid=>"Secondary", _=>"Warn"});
         }
         var chosen=results.First(x=>x.p.Id==focus.Id);
         engine=chosen.p;
-        PluginVersion.Text="v"+engine.Info.Version+($"   ·   {engine.Release.Bytes/1048576.0:0.#} MB");
+        DisplayRelease(TargetRelease(engine,chosen.s),chosen.s.Receipt?.Version);
         // The process may have exited or started while the plugin files were checked.
         var status=process==null ? chosen.s : chosen.s with {Running=process.Running || process.Updating};
         shown=status;
@@ -505,8 +697,10 @@ public partial class MainWindow : Window
             explanation+=$"\n接口 API {package.Info.Extension.Api}  ·  "+string.Join("、",package.Info.Extension.Slots.Select(key=>key switch {
                 Extension.Panel=>"基建面板",Extension.Submit=>"基建任务",Extension.Progress=>"培养回调",
                 Extension.Modes=>"卫戍模式",Extension.OperBox=>"干员识别",_=>key}));
+        bool beta=!global && op!=Operation.Uninstall && Maybe.PluginVersion.IsPrerelease(package.Info.Version);
+        if(beta) explanation=BetaCaution+"\n\n"+explanation;
         if(MessageBox.Show(this,$"{verb}「{subject}」？\n\nMAA v{target.Version}\n{target.Root}\n\n{explanation}",
-            "MMU",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
+            beta?"MMU · 测试版插件":"MMU",MessageBoxButton.OKCancel,beta?MessageBoxImage.Warning:MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
 
         if(engine!=chosen || shown!=target)return;
         busy=true;

@@ -23,6 +23,7 @@ static class RuntimeTest
         string externals=Path.GetFullPath(args[1]);
         string version=args[2], scenario=args[3];
         bool training=scenario is "both" or "training" or "all", strong=scenario is "both" or "stronghold" or "all";
+        bool rank=scenario is "protocolrank" or "all";
         bool deep=scenario is "deeprecognition" or "all";
         var build=catalog.Runtimes!.Where(r=>r.Host.Version==version).MaxBy(r=>Version.Parse(r.Version))!;
         store.ExtractRuntime(build,dir);
@@ -136,13 +137,23 @@ static class RuntimeTest
         array.SetValue(Activator.CreateInstance(itemType,"badge","Toolbox.MiniGame.StrongholdProtocol.Mode.Badge"),0);
         array.SetValue(Activator.CreateInstance(itemType,"score","Toolbox.MiniGame.StrongholdProtocol.Mode.Score"),1);
         var entries=(Array)modes.Invoke(null,[array])!;
-        Check(entries.Length==(strong?3:2),"mode list");
+        Check(entries.Length==2+(strong?1:0)+(rank?1:0),"mode list");
         Check(Equals(entries.GetValue(1),array.GetValue(1)),"score mode unchanged");
         var mode="badge_independent";
         var hint=bridge.GetMethod("Hint")!;
         foreach(var key in new[]{"badge","score"})
             Check((string)hint.Invoke(null,["original",key])! == "original","stock help unchanged");
         var help=(string)hint.Invoke(null,["original",mode])!;
+        const string rankMode="mmu_protocol_rank";
+        string rankHelp=(string)hint.Invoke(null,["original",rankMode])!;
+        Check(rank ? rankHelp.Contains("解锁 20 级即停止") &&
+            rankHelp.Contains("感谢 AlphaArk") && rankHelp.Contains("https://github.com/Archettto/alpha-ark") : rankHelp=="original","rank tip");
+        Check(!(bool)bridge.GetMethod("IsBadge")!.Invoke(null,[false,rankMode])!,"rank never counts badges");
+        if(rank)
+        {
+            var entry=entries.GetValue(entries.Length-1)!;
+            Check(Equals(itemType.GetProperty("Value")!.GetValue(entry),rankMode),"rank key");
+        }
         if(strong)
         {
             var listType=maa.GetType("MaaWpfGui.Utilities.ValueType.LocalizedObservableList`1",true)!.MakeGenericType(typeof(string));
@@ -157,6 +168,7 @@ static class RuntimeTest
             }
             Label(0,"badge","刷角标（极速模拟）");
             Label(2,mode,"刷角标（独立模拟）");
+            if(rank) Label(3,rankMode,"规程等级（解锁 20）");
             Check(help.Contains("回合数更少") && help.Contains("先刷完极速模拟") &&
                   help.Contains("再用独立模拟") && help.Contains("只累计胜局"),"independent help");
         }

@@ -1,6 +1,6 @@
 # 构建 MMU
 
-MMU 0.1.0 是 Windows x64 预发行版。共享运行环境和三个插件各自从 1.0.0 开始，目录格式和扩展 API 均为 1。发布时框架压缩包放在 GitHub Releases，运行环境和插件由 `plugins` 分支分发，见[插件协议](PLUGIN-PROTOCOL.md)。
+当前开发版本为 MMU 0.2.0，面向 Windows x64。共享运行环境当前为 1.0.1，插件独立更新，目录格式和扩展 API 均为 1。发布时框架压缩包放在 GitHub Releases，运行环境和常规插件由 `plugins` 分支分发，见[插件协议](PLUGIN-PROTOCOL.md)。
 
 以下示例使用 PowerShell 7，在仓库根目录运行。准备 .NET 10 SDK 和 64 位 Python 3.11 或更高版本。首次构建需能还原 .NET Windows Desktop 运行时包。
 
@@ -12,9 +12,20 @@ if ($LASTEXITCODE) { throw 'MMU publish failed' }
 python -B -X utf8 ./MaybeInstaller/Release.py
 ```
 
-生成 `publish/MMU.exe` 和 `MMU-v0.1.0-win-x64.zip`。ZIP 仅含自包含的安装器、使用说明和许可证。此步骤无需 MAA、C++ 工具链、Mono.Cecil 或插件包。保持 `LocalPreview` 为默认值，以便发布的安装器从 GitHub 获取目录。
+生成 `publish/MMU.exe`、`MMU-v0.2.0-win-x64.zip` 和同名 `.zip.sha256` 文件。ZIP 仅含自包含的安装器、使用说明和许可证。此步骤无需 MAA、C++ 工具链、Mono.Cecil 或插件包。保持 `LocalPreview` 为默认值，以便发布的安装器从 GitHub 获取目录。
+
+软件更新只识别本仓库形如 `v0.2.0` 的框架发行版，包括标为预发行版的条目。附件须有同名 ZIP 和 `.zip.sha256` 文件，供 GitHub API 受限时使用官方发布订阅源核对。更新仅替换 `MMU.exe`。隔离测试运行 `./tools/TestSelfUpdate/Run.ps1 -SelfContained`，升级与回滚均在临时目录进行。
 
 ## 构建插件与共享运行环境
+
+### 规程等级的额外输入
+
+规程等级插件使用共享运行环境 1.0.1。准备以下两个原始 ZIP 放入 `tools/local/protocol-rank/`，或用 `-RankArchives <目录>` 指定文件夹。[准备脚本](tools/PrepareProtocolRank.py) 按文件 SHA-256 校验，只提取所需的运行文件。模型仅限非商业用途，署名、版本及使用范围见[规程等级说明](ProtocolRank/README.md)。
+
+- `reference.zip` 来自 [Arknights Stronghold AI 源码归档](https://codeload.github.com/bluenight258/arknights-stronghold-ai/zip/0df9f8ab853593bb5dc1756fe7196aa39651d6f4)。
+- `match-ai.zip` 使用 [v8.3.4-2.8.01](https://github.com/bluenight258/arknights-stronghold-ai/releases/tag/v8.3.4-2.8.01) 下的 `StrongholdAI-V8.3.4-FullExperience-Portable-win64.zip`。
+
+`-OnlineLayout` 会把规程等级包独立写入输出目录旁的 `release-assets/`，避免大文件进入 Git 历史。先为插件创建同名标签和 Release，例如 `protocolrank-v1.0.0-beta.1`，上传 `protocolrank-v1.0.0-beta.1.zip` 后再更新 `plugins/catalog-v2.json`。旧版使用的 `catalog-v1.json` 保持不变。全新生成的目录只包含当前构建，测试已安装的旧环境时需保留原有目录中的历史记录和对应压缩包。请勿将本地测试目录覆盖到已发布的分支。
 
 ### 准备输入
 
@@ -52,12 +63,12 @@ $cecil = 'C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Exte
 
 ```text
 online/
-├── catalog-v1.json
+├── catalog-v2.json
 ├── packages-v1/
 │   ├── stronghold/1.0.1.zip
 │   ├── training/1.0.1.zip
 │   └── deeprecognition/1.0.0.zip
-└── runtimes/1.0.0/
+└── runtimes/1.0.1/
     ├── 6.23.3.zip
     ├── 6.23.4.zip
     └── 6.23.5.zip

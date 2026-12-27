@@ -2,7 +2,7 @@ namespace Maybe;
 
 // The same ABI validation runs in the installer and in the embedded host.
 // Strings keep receipt equality value-based for the transaction guard.
-internal sealed record Extension(int Api, string Hooks, string Assembly)
+internal sealed record Extension(int Api, string Hooks, string Assembly, string? Mode = null)
 {
     public const int Current = 1;
     public const string Panel = "infrast.panel";
@@ -16,6 +16,9 @@ internal sealed record Extension(int Api, string Hooks, string Assembly)
         if (Api != Current || string.IsNullOrEmpty(Hooks) || string.IsNullOrEmpty(Assembly)
             || Assembly.Length > 64 || !Assembly.StartsWith("Maybe.", StringComparison.Ordinal)
             || Assembly.Length == 6 || !Assembly.All(c => char.IsAsciiLetterOrDigit(c) || c == '.')) return false;
+        if (Mode != null && (Hooks != Modes || Mode.Length is 0 or > 48 ||
+            !Mode.StartsWith("mmu_", StringComparison.Ordinal) ||
+            !Mode.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_'))) return false;
         var keys = Slots;
         return keys.Length == keys.Distinct().Count() &&
             keys.All(k => k is Panel or Submit or Progress or Modes or OperBox);
@@ -23,7 +26,7 @@ internal sealed record Extension(int Api, string Hooks, string Assembly)
     public string? Conflict(Extension peer)
     {
         if (string.Equals(Assembly, peer.Assembly, StringComparison.OrdinalIgnoreCase)) return Assembly;
-        return Slots.Intersect(peer.Slots).FirstOrDefault(k => k != Panel);
+        return Slots.Intersect(peer.Slots).FirstOrDefault(k => k != Panel && !(k == Modes && Mode != peer.Mode));
     }
     public static string Module(string host) => $"modules/{host}/Plugin.dll";
 }
