@@ -4,7 +4,7 @@ MMU 是 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) �
 
 **[下载 MMU v0.2.0 预发行版 · Windows x64](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/download/v0.2.0/MMU-v0.2.0-win-x64.zip)**　｜　[版本说明](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/v0.2.0)　｜　[插件目录](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins)　｜　[反馈问题](https://github.com/LoidInfinity/Maa-Maybe-Useless/issues)
 
-本次支持官方 Windows x64 版 **MAA v6.23.3、v6.23.4、v6.23.5**。首次使用需能访问 GitHub。压缩包仅包含管理器、使用说明和许可证。插件与共享运行环境在安装时按需下载。
+已发布的 v0.2.0 支持官方 Windows x64 版 **MAA v6.23.3、v6.23.4、v6.23.5**。首次使用需能访问 GitHub。压缩包仅包含管理器、使用说明和许可证。插件与共享运行环境在安装时按需下载。
 
 > **测试版提示**　[卫戍协议规程等级](ProtocolRank/README.md) 1.0.0-beta.1 会自动挑战当前可选的最高等级，确认 20 已解锁即停。测试版可能存在未知的问题，请谨慎使用。插件包约 172 MiB，按需下载，模型仅供非商业使用。
 
@@ -69,7 +69,13 @@ MMU 0.2.0 会标明插件的稳定版和测试版。安装或更新到测试版�
 | 环境需修复 | 点击「修复环境」单独恢复共享文件，插件版本不变。 |
 | 文件冲突 | 核对提示中的独占入口、插件记录、备份或未知改动。MMU 不会强行覆盖。 |
 
-卸载单个插件保留其他插件，最后一个卸载时还原原版 `MAA.dll` 和 `MaaCore.dll`。保留 `maamaybeuseless/.runtime/backup` 下的原版备份，建议更新 MAA 前先卸载插件。
+卸载单个插件保留其他插件，最后一个卸载时还原原版 `MAA.dll` 和 `MaaCore.dll`。请保留 `maamaybeuseless/.runtime/backup` 下的原版备份。
+
+### MAA 升级与插件迁移
+
+MMU 0.2.1 已为 Windows x64 MAA 6.24.0 增加四个插件的适配模块，包括规程等级 beta.2。更新 MAA 后打开 MMU，选中更新后的安装目录。MMU 会等待目标 MAA 及更新程序退出，校验通过后自动迁移插件，保留版本、安装时间及用户配置。再次启动 MAA 即可使用。旧插件和旧备份保存在 `maamaybeuseless/preserved-*`，卸载最后一个插件会还原新版原始文件。若提示版本不支持，请等待对应的适配模块，勿复制旧版 DLL。
+
+请先将规程等级 beta.1 更新到 [beta.2](ProtocolRank/Beta2/README.md)，再升级 MAA。自动迁移只处理已安装的版本，未适配的版本会保留旧记录。
 
 程序会核对下载大小、SHA-256 和各文件散列。缓存、上次选择的路径及最近 50 条操作记录保存在本机 `%LOCALAPPDATA%\maamaybeuseless`。
 

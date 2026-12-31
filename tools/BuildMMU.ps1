@@ -63,7 +63,8 @@ if (!$PackOnly) {
         & "$root/SharedGui/Patch.ps1" -Source $src -Bridge "$dir/SharedGui/Maybe.Bridge.dll" -Output "$dir/MAA.dll" -CecilPath $CecilPath
         if (!$BuildModulesOnly) {
             $core=if ($CoreRoot) { "$CoreRoot/$version/MaaCore.dll" } else {
-                "$PSScriptRoot/local/deep/src$($version.Split('.')[-1])/build/bin/Release/MaaCore.dll"
+                $suffix=if ($version.StartsWith('6.23.')) { $version.Split('.')[-1] } else { $version.Replace('.','') }
+                "$PSScriptRoot/local/deep/src$suffix/build/bin/Release/MaaCore.dll"
             }
             if (!(Test-Path -LiteralPath $core -PathType Leaf)) { throw "Run DeepNative.py for v$version or specify CoreRoot. Missing $core" }
             Copy-Item -LiteralPath $core -Destination "$dir/MaaCore.dll"

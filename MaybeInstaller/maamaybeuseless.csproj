@@ -8,8 +8,8 @@
     <Title>MMU</Title>
     <Description>MMU · MAA 插件管理器</Description>
     <RootNamespace>Maybe</RootNamespace>
-    <Version>0.2.0</Version>
-    <Version Condition="'$(LocalPreview)'=='true'">0.2.0-local</Version>
+    <Version>0.2.1</Version>
+    <Version Condition="'$(LocalPreview)'=='true'">0.2.1-local</Version>
     <DefineConstants Condition="'$(LocalPreview)'=='true'">$(DefineConstants);LOCAL_PREVIEW</DefineConstants>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

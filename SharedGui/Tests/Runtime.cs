@@ -22,13 +22,20 @@ static class RuntimeTest
         var catalog=store.Cached()!;
         string externals=Path.GetFullPath(args[1]);
         string version=args[2], scenario=args[3];
+        // Run against a snapshot of an actual migrated installation. Do not
+        // extract the packages or rewrite receipts, even if a file is missing.
+        bool installed=scenario=="installed";
+        if(installed) scenario="all";
         bool training=scenario is "both" or "training" or "all", strong=scenario is "both" or "stronghold" or "all";
         bool rank=scenario is "protocolrank" or "all";
         bool deep=scenario is "deeprecognition" or "all";
         var build=catalog.Runtimes!.Where(r=>r.Host.Version==version).MaxBy(r=>Version.Parse(r.Version))!;
-        store.ExtractRuntime(build,dir);
-        var runtime=Directory.CreateDirectory(Path.Combine(dir,Folder,RuntimeStamp.Folder)).FullName;
-        File.WriteAllBytes(Path.Combine(runtime,Marker),JsonSerializer.SerializeToUtf8Bytes(build.Stamp));
+        if(!installed)
+        {
+            store.ExtractRuntime(build,dir);
+            var runtime=Directory.CreateDirectory(Path.Combine(dir,Folder,RuntimeStamp.Folder)).FullName;
+            File.WriteAllBytes(Path.Combine(runtime,Marker),JsonSerializer.SerializeToUtf8Bytes(build.Stamp));
+        }
         foreach(var e in catalog.Plugins)
         {
             var plugin=new Plugin(e,e.Latest,store);
@@ -36,7 +43,14 @@ static class RuntimeTest
             if(scenario is not ("all" or "damaged" or "unsupported" or "broken-runtime") && scenario!=e.Id &&
                !(scenario=="both" && e.Id is "training" or "stronghold")) continue;
             var target=Path.Combine(dir,Folder,e.Id);
-            plugin.Extract(target);
+            if(installed)
+            {
+                var live=plugin.GetReceipt(target);
+                Check(live!=null && live==plugin.Registration(host,live.InstalledAt) &&
+                    plugin.AssetIssue(target,version)==null,"migrated registration: "+e.Id);
+                continue;
+            }
+            plugin.Extract(target,version);
             var receipt=plugin.Registration(host,DateTimeOffset.Now);
             if(scenario=="unsupported") receipt=receipt with {Runtime=new("999.0.0","future.api")};
             File.WriteAllBytes(Path.Combine(target,Marker),JsonSerializer.SerializeToUtf8Bytes(receipt));
@@ -182,6 +196,6 @@ static class RuntimeTest
         object?[] stock=["score"];
         result=bridge.GetMethod("Profile")!.Invoke(null,stock);
         Check((string)stock[0]! =="score" && (!strong?result==null:result?.ToString()=="maamaybeuseless/stronghold/Original"),"original profile");
-        Console.WriteLine($"OK {version} {scenario} · {entries.Length} modes, {panel.Children.Count} infrast panel(s), deep={deep}");
+        Console.WriteLine($"OK {version} {args[3]} · {entries.Length} modes, {panel.Children.Count} infrast panel(s), deep={deep}");
     }
 }

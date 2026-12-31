@@ -6,27 +6,33 @@ using static Maybe.Inspection;
 
 namespace Maybe;
 
-internal enum Mode { Invalid, Unsupported, Conflict, Clean, Installed, Upgrade, Incomplete, EnvironmentRepair }
-internal enum Operation { Install, Update, Repair, Uninstall, UpdateRuntime, RepairRuntime }
+internal enum Mode { Invalid, Unsupported, Conflict, Clean, Installed, Upgrade, Incomplete, EnvironmentRepair, EnvironmentConflict, Migration }
+internal enum Operation { Install, Update, Repair, Uninstall, UpdateRuntime, RepairRuntime, Migrate }
 internal record Status(string Root, string Version, Mode State, string Message, bool Running=false, Host? Host=null, Receipt? Receipt=null)
 {
     internal RuntimeView? Runtime {get;init;}
+    internal bool CanSwitchBuild {get;init;}
     public string Label => State switch {
+        Mode.Migration=>"待迁移",
+        Mode.EnvironmentConflict=>"环境异常",
         Mode.EnvironmentRepair=>"环境需修复",
         Mode.Invalid => "未识别 MAA", Mode.Unsupported => "版本不支持", Mode.Conflict => "文件冲突",
         Mode.Clean => "未安装", Mode.Installed => "已安装", Mode.Incomplete => "需要修复",
         Mode.Upgrade=>"可更新", _ => "备份异常"
     };
     public bool Allows(Operation op) => !Running && Host!=null && op switch {
-        Operation.UpdateRuntime => Runtime?.Upgrade!=null && State!=Mode.EnvironmentRepair,
+        Operation.Migrate => State==Mode.Migration,
+        Operation.UpdateRuntime => Runtime?.Upgrade!=null && State is not (Mode.EnvironmentRepair or Mode.Migration),
         Operation.RepairRuntime => State==Mode.EnvironmentRepair,
         Operation.Install => State is Mode.Clean,
         Operation.Update => State==Mode.Upgrade,
-        Operation.Repair => State==Mode.Incomplete,
+        Operation.Repair => State==Mode.Incomplete || (State==Mode.Conflict && CanSwitchBuild),
         Operation.Uninstall => State is Mode.Installed or Mode.Upgrade or Mode.Incomplete,
         _ => false
     };
     public Operation Primary => State switch {
+        Mode.Migration=>Operation.Migrate,
+        Mode.Conflict when CanSwitchBuild=>Operation.Repair,
         Mode.EnvironmentRepair=>Operation.RepairRuntime,
         Mode.Upgrade => Operation.Update, Mode.Incomplete => Operation.Repair, Mode.Installed=>Operation.Uninstall,
         _=>Operation.Install
@@ -74,40 +80,44 @@ internal sealed partial class Plugin
 {
     internal void CheckTarget(string root)
     {
-        foreach(var name in new[]{"","MAA.exe",Gui,Core,Folder,Path.Combine(Folder,Id)})
+        foreach(var name in new[]{"","MAA.exe",Gui,Core,Folder})
             RejectLink(Path.Combine(root,name));
-        CheckPlugin(Path.Combine(root,Folder,Id));
     }
     internal void CheckPlugin(string plugin)
     {
         RejectLink(plugin);
         foreach(var name in new[]{Marker,"backup","backup/"+Gui,"backup/"+Core}) RejectLink(Path.Combine(plugin,name));
-        foreach(var file in Info.Resources.Keys)
+        foreach(var file in Info.Resources.Keys.Concat(Release.Modules?.Keys.Select(Extension.Module)??[]))
         {
             var path=plugin;
             foreach(var component in file.Split('/')) RejectLink(path=Path.Combine(path,component));
         }
     }
-    internal bool HasAssets(string dir)
+    internal string? AssetIssue(string dir,string version)
     {
         // MaaCore also loads files added to these trees. Unknown tasks can
         // override otherwise intact resources, so report them for repair.
-        var files=new HashSet<string>(Info.Resources.Keys,StringComparer.OrdinalIgnoreCase);
+        var assets=Assets(version);
+        var files=new HashSet<string>(assets.Keys,StringComparer.OrdinalIgnoreCase);
         var pending=new Stack<string>();
         foreach(var profile in Info.Resources.Keys.Select(k=>k.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase))
             pending.Push(Path.Combine(dir,profile));
         while(pending.TryPop(out var path))
         {
             RejectLink(path);
-            if(!Directory.Exists(path)) return false;
+            if(!Directory.Exists(path)) return $"缺少插件目录 {Path.GetRelativePath(dir,path)}。";
             foreach(var item in Directory.EnumerateFileSystemEntries(path))
             {
                 RejectLink(item);
                 if(Directory.Exists(item)) pending.Push(item);
-                else if(!files.Remove(Path.GetRelativePath(dir,item).Replace('\\','/'))) return false;
+                else if(!files.Remove(Path.GetRelativePath(dir,item).Replace('\\','/')))
+                    return $"发现未声明的文件 {Path.GetRelativePath(dir,item)}。";
             }
         }
-        return files.Count==0 && Info.Resources.All(p=>Hash(Path.Combine(dir,p.Key))==p.Value);
+        if(files.Count!=0) return $"缺少插件文件 {files.Order(StringComparer.Ordinal).First()}。";
+        foreach(var (path,expected) in assets)
+            if(Hash(Path.Combine(dir,path))!=expected) return $"插件文件 {path} 的 SHA-256 与清单不符。";
+        return null;
     }
     internal Receipt? GetReceipt(string directory)
     {
@@ -138,9 +148,19 @@ internal sealed partial class Plugin
             version=FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0].TrimStart('v')??"";
             var identity=Hash(exe);
             var host=Info.Hosts.FirstOrDefault(h=>h.Exe==identity);
-            if(host==null) return new(root,version,Mode.Unsupported,"当前 MAA 构建不在插件支持范围内。");
+            if(host==null)
+            {
+                var message=version==""?"未识别此 MAA 构建。":$"当前插件目录尚未适配此 MAA v{version} 构建。";
+                if(Directory.Exists(Path.Combine(root,Folder,RuntimeStamp.Folder)))
+                    message+=" 旧安装记录已保留，请等待适配，切勿用旧 DLL 覆盖新版。";
+                return new(root,version,Mode.Unsupported,message,InUse(root));
+            }
             try { return ManagedPlan.Inspect(this,root,host); }
-            catch(IOException e) { return new(root,host.Version,Mode.Conflict,e.Message,InUse(root)); }
+            catch(JsonException) { return new(root,host.Version,Mode.EnvironmentConflict,"共享环境的 .runtime/install.json 格式错误。",InUse(root)); }
+            catch(Exception e) when(e is IOException or UnauthorizedAccessException)
+            {
+                return new(root,host.Version,Mode.EnvironmentConflict,e.Message,InUse(root));
+            }
         }
         catch(Exception ex) { return new(root,version,Mode.Invalid,"读取失败。"+ex.Message); }
     }

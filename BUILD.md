@@ -1,6 +1,6 @@
 # 构建 MMU
 
-当前开发版本为 MMU 0.2.0，面向 Windows x64。共享运行环境当前为 1.0.1，插件独立更新，目录格式和扩展 API 均为 1。发布时框架压缩包放在 GitHub Releases，运行环境和常规插件由 `plugins` 分支分发，见[插件协议](PLUGIN-PROTOCOL.md)。
+当前开发版本为 MMU 0.2.1，面向 Windows x64。共享运行环境当前为 1.0.1，插件独立更新，目录格式和扩展 API 均为 1。发布时框架压缩包放在 GitHub Releases，运行环境和常规插件由 `plugins` 分支分发，见[插件协议](PLUGIN-PROTOCOL.md)。
 
 以下示例使用 PowerShell 7，在仓库根目录运行。准备 .NET 10 SDK 和 64 位 Python 3.11 或更高版本。首次构建需能还原 .NET Windows Desktop 运行时包。
 
@@ -12,9 +12,9 @@ if ($LASTEXITCODE) { throw 'MMU publish failed' }
 python -B -X utf8 ./MaybeInstaller/Release.py
 ```
 
-生成 `publish/MMU.exe`、`MMU-v0.2.0-win-x64.zip` 和同名 `.zip.sha256` 文件。ZIP 仅含自包含的安装器、使用说明和许可证。此步骤无需 MAA、C++ 工具链、Mono.Cecil 或插件包。保持 `LocalPreview` 为默认值，以便发布的安装器从 GitHub 获取目录。
+生成 `publish/MMU.exe`、`MMU-v0.2.1-win-x64.zip` 和同名 `.zip.sha256` 文件。ZIP 仅含自包含的安装器、使用说明和许可证。此步骤无需 MAA、C++ 工具链、Mono.Cecil 或插件包。保持 `LocalPreview` 为默认值，以便发布的安装器从 GitHub 获取目录。
 
-软件更新只识别本仓库形如 `v0.2.0` 的框架发行版，包括标为预发行版的条目。附件须有同名 ZIP 和 `.zip.sha256` 文件，供 GitHub API 受限时使用官方发布订阅源核对。更新仅替换 `MMU.exe`。隔离测试运行 `./tools/TestSelfUpdate/Run.ps1 -SelfContained`，升级与回滚均在临时目录进行。
+软件更新只识别本仓库形如 `v0.2.1` 的框架发行版，包括标为预发行版的条目。附件须有同名 ZIP 和 `.zip.sha256` 文件，供 GitHub API 受限时使用官方发布订阅源核对。更新仅替换 `MMU.exe`。隔离测试运行 `./tools/TestSelfUpdate/Run.ps1 -SelfContained`，升级与回滚均在临时目录进行。
 
 ## 构建插件与共享运行环境
 
@@ -76,6 +76,15 @@ online/
 
 [MMUCatalog.py](tools/MMUCatalog.py) 检查运行文件的宿主版本及功能标志，合并[追随者们任务](Stronghold/Followers.json)与独立模拟资源，计算模块、资源和 ZIP 的散列。脚本只写入本地文件。发布时将 `online/` **内的内容** 放在分支根目录，保持路径和文件字节不变。
 
+## 扩展已有的本地目录到 MAA 6.24.0
+
+先按共享核心的构建说明生成 `src6240`。以下命令基于已含规程等级 beta.2 的本地目录，为四个现有版本追加适配模块和共享环境 1.0.1。输出到新目录，不替换任何旧版 ZIP。使用升级后尚未迁移的 MAA 目录运行第二条测试，测试只写入临时副本。
+
+```powershell
+python -B -X utf8 ./tools/ExtendHost.py ./official/v6.24.0 ./preview/local-plugins ./tools/local/preview624 ./tools/local/deep/src6240/build/bin/Release/MaaCore.dll
+dotnet run --project ./MaybeInstaller/Tests -c Release -- --migration $updatedMaa ./tools/local/preview624/local-plugins
+```
+
 ## 独立更新
 
 对现有分发目录的本地副本使用 `plugin` 或 `runtime` 子命令。每条命令只追加一个版本。已有环境满足要求时，只需发布插件。新增能力时先为相关宿主分别追加运行环境，再发布依赖该能力的插件。开发用离线目录省略 `--online-layout`，路径指向 `local-plugins/`。
@@ -118,6 +127,12 @@ foreach ($v in '6.23.5','6.23.4','6.23.3') {
 }
 ```
 
+单独核对现有 MAA 的插件状态可以使用以下只读命令。此命令读取本地目录，不执行安装或更新。
+
+```powershell
+dotnet run --project ./MaybeInstaller/Tests -c Release -- --inspect $maa $store
+```
+
 ### 插件行为与画面回放
 
 先运行训练室界面测试生成 `sample.json`，再检查原生专精参数。深度识别界面测试见[深度干员识别](DeepRecognition/README.md)。
@@ -135,3 +150,9 @@ python -B -X utf8 ./tools/TestTrainingWorkshop.py $maa $store ./tools/local/fram
 python -B -X utf8 ./tools/TestFollowers.py $maa $store ./tools/local/frames/followers 6.23.5
 python -B -X utf8 ./tools/TestDeep.py $maa $store ./tools/local/frames/deep 6.23.5
 ```
+
+## 规程等级 beta.2 的发布目录
+
+1. 用已发布的 beta.1 ZIP 和校验过的本地目录，按 [beta.2 构建说明](ProtocolRank/Beta2/README.md) 编译原生读取器及 6.23.3、6.23.4、6.23.5 模块，用 `ProtocolRank/Beta2/Package.py` 生成新目录。
+2. 在此目录上运行上节的 `ExtendHost.py`，生成 6.24.0 的独立模块。不要改写已发布的插件 ZIP。
+3. 发布时将插件包重命名为 `protocolrank-v1.0.0-beta.2.zip`，上传到同名标签的 Release。先核对附件的字节数和 SHA-256，再把新增的 `modules-v1/`、`runtimes/1.0.1/6.24.0.zip` 和目录索引一起提交到 plugins 分支。线上索引名为 `catalog-v2.json`，本地对应 `catalog.json`。保留历史包、旧版索引和所有已发布版本的校验值。

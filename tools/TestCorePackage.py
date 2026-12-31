@@ -34,7 +34,8 @@ def core_package(store, key, *, version=None, exe=None, assets=None):
             host = build["Host"]
             if (host["Version"] != version if version else host["Exe"] != exe):
                 continue
-            if (host["Version"] in manifest["Builds"] and build["Api"] == manifest["Extension"]["Api"]
+            if ((host["Version"] in manifest["Builds"] or host["Version"] in release.get("Modules",{}))
+                    and build["Api"] == manifest["Extension"]["Api"]
                     and ver(build["Version"]) >= ver(need["Minimum"])
                     and set(need["Features"].split(",")) <= set(build["Features"].split(","))):
                 matches.append(build)
@@ -45,6 +46,11 @@ def core_package(store, key, *, version=None, exe=None, assets=None):
 
     build = max(matches, key=lambda b: ver(b["Version"]))
     host = build["Host"]
+    adapter = release.get("Modules",{}).get(host["Version"])
+    if adapter:
+        path = store/"modules-v1"/key/manifest["Version"]/host["Version"]/"Plugin.dll"
+        if path.stat().st_size!=adapter["Bytes"] or digest(path.read_bytes())!=adapter["Sha256"]:
+            raise ValueError("Module mismatch: "+str(path))
     runtime = store / "runtimes" / build["Version"] / (host["Version"] + ".zip")
     with verified_zip(runtime, build) as z:
         core = z.read("MaaCore.dll")

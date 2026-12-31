@@ -61,7 +61,12 @@ internal record Entry(string Id,string Name,string Summary,string[] Details,stri
     public Release Latest => Releases.MaxBy(r=>PluginVersion.Parse(r.Manifest.Version))!;
     public string Supported => string.Join("、", Latest.Manifest.Hosts.Select(h=>"v"+h.Version));
 }
-internal record Release(PackageInfo Manifest,long Bytes,string Sha256);
+internal record HostModule(int Bytes,string Sha256);
+internal record Release(PackageInfo Manifest,long Bytes,string Sha256,Dictionary<string,HostModule>? Modules=null)
+{
+    // Remote catalogs cannot choose a local path.
+    [System.Text.Json.Serialization.JsonIgnore] internal string? LocalFile {get;init;}
+}
 internal record SyncResult(Catalog Catalog,bool Offline,string? Warning);
 
 internal static partial class CatalogRules
@@ -112,60 +117,72 @@ internal static partial class CatalogRules
         var ids=new HashSet<string>();
         foreach(var plugin in catalog.Plugins)
         {
-            Need(Slug().IsMatch(plugin.Id) && !Device().IsMatch(plugin.Id) && ids.Add(plugin.Id)
-                && !plugin.Id.StartsWith("transaction-") && !plugin.Id.StartsWith("preserved-"));
-            CheckText(plugin.Name); CheckText(plugin.Summary);
-            Need(plugin.Releases.Length is >0 and <=128 && plugin.Details.Length is >0 and <=12 && plugin.Help.Length<=20);
-            foreach(var line in plugin.Details.Concat(plugin.Help)) CheckText(line);
-            var versions=new HashSet<string>();
-            foreach(var r in plugin.Releases)
+            ValidateEntry(plugin,catalog.Runtimes);
+            Need(ids.Add(plugin.Id));
+        }
+        return catalog;
+    }
+
+    internal static void ValidateEntry(Entry plugin,RuntimeBuild[] runtimes)
+    {
+        Need(Slug().IsMatch(plugin.Id) && !Device().IsMatch(plugin.Id)
+            && !plugin.Id.StartsWith("transaction-") && !plugin.Id.StartsWith("preserved-"));
+        CheckText(plugin.Name); CheckText(plugin.Summary);
+        Need(plugin.Releases.Length is >0 and <=128 && plugin.Details.Length is >0 and <=12 && plugin.Help.Length<=20);
+        foreach(var line in plugin.Details.Concat(plugin.Help)) CheckText(line);
+        var versions=new HashSet<string>();
+        foreach(var r in plugin.Releases)
+        {
+            var info=r.Manifest;
+            // The rank plugin ships its own CPU model and OCR runtime.
+            long limit=plugin.Id=="protocolrank" ? 245_000_000 : 100_000_000;
+            Need(info.Id==plugin.Id && versions.Add(info.Version) && r.Bytes>0 && r.Bytes<=limit && Digest().IsMatch(r.Sha256));
+            _=PluginVersion.Parse(info.Version);
+            var hosts=new HashSet<string>();
+            var builds=new HashSet<string>();
+            Need(info.Runtime!=null && info.Extension?.Api==Extension.Current && info.Extension.Valid()
+                && info.Builds is {Length:>0} && info.Hosts==null);
+            CheckVersion(info.Runtime!.Minimum);
+            Need(RuntimeNeed.ValidList(info.Runtime.Features));
+            var supported=new List<Host>();
+            foreach(var version in info.Builds!.Concat(r.Modules?.Keys.AsEnumerable()??[]))
             {
-                var info=r.Manifest;
-                // The rank plugin ships its own CPU model and OCR runtime.
-                long limit=plugin.Id=="protocolrank" ? 245_000_000 : 100_000_000;
-                Need(info.Id==plugin.Id && versions.Add(info.Version) && r.Bytes>0 && r.Bytes<=limit && Digest().IsMatch(r.Sha256));
-                _=PluginVersion.Parse(info.Version);
-                var hosts=new HashSet<string>();
-                var builds=new HashSet<string>();
-                Need(info.Runtime!=null && info.Extension?.Api==Extension.Current && info.Extension.Valid()
-                    && info.Builds is {Length:>0} && info.Hosts==null);
-                CheckVersion(info.Runtime!.Minimum);
-                Need(RuntimeNeed.ValidList(info.Runtime.Features));
-                var supported=new List<Host>();
-                foreach(var version in info.Builds!)
+                CheckVersion(version);
+                if(r.Modules?.TryGetValue(version,out var module)==true)
                 {
-                    CheckVersion(version);
-                    var provider=catalog.Runtimes.FirstOrDefault(b=>b.Host.Version==version &&
-                        b.Stamp.Supports(info.Extension!,info.Runtime));
-                    Need(provider!=null);
-                    var h=provider!.Host;
-                    supported.Add(h with {Gui=h.StockGui,Core=h.StockCore});
+                    Need(module.Bytes is >0 and <=16777216 && Digest().IsMatch(module.Sha256));
+                    Need(!info.Resources.ContainsKey(Extension.Module(version)));
                 }
-                int pos=Array.IndexOf(plugin.Releases,r);
-                info=info with {Hosts=supported.ToArray()};
-                plugin.Releases[pos]=r with {Manifest=info};
-                Need(info.Hosts.Length>0 && info.Resources.Count<=4096);
-                foreach(var h in info.Hosts)
+                var provider=runtimes.FirstOrDefault(b=>b.Host.Version==version &&
+                    b.Stamp.Supports(info.Extension!,info.Runtime));
+                Need(provider!=null);
+                var h=provider!.Host;
+                supported.Add(h with {Gui=h.StockGui,Core=h.StockCore});
+            }
+            int pos=Array.IndexOf(plugin.Releases,r);
+            info=info with {Hosts=supported.ToArray()};
+            plugin.Releases[pos]=r with {Manifest=info};
+            Need(info.Hosts.Length>0 && info.Resources.Count<=4096);
+            foreach(var h in info.Hosts)
+            {
+                CheckVersion(h.Version);
+                Need(hosts.Add(h.Version) && builds.Add(h.Exe));
+                foreach(var hash in new[]{h.Exe,h.StockGui,h.StockCore,h.Gui,h.Core}) Need(Digest().IsMatch(hash));
+                Need(info.Resources.ContainsKey(Extension.Module(h.Version)) || r.Modules?.ContainsKey(h.Version)==true);
+            }
+            foreach(var group in new[]{info.Resources,info.Baseline})
+            {
+                var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach(var (key,hash) in group)
                 {
-                    CheckVersion(h.Version);
-                    Need(hosts.Add(h.Version) && builds.Add(h.Exe));
-                    foreach(var hash in new[]{h.Exe,h.StockGui,h.StockCore,h.Gui,h.Core}) Need(Digest().IsMatch(hash));
-                    Need(info.Resources.ContainsKey(Extension.Module(h.Version)));
-                }
-                foreach(var group in new[]{info.Resources,info.Baseline})
-                {
-                    var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach(var (key,hash) in group)
-                    {
-                        CheckPath(key,ReferenceEquals(group,info.Resources));
-                        if(ReferenceEquals(group,info.Resources))
-                            Need(!new[]{Gui,Core}.Contains(Path.GetFileName(key),StringComparer.OrdinalIgnoreCase));
-                        Need(paths.Add(key) && Digest().IsMatch(hash));
-                    }
+                    CheckPath(key,ReferenceEquals(group,info.Resources));
+                    if(ReferenceEquals(group,info.Resources))
+                        Need(!new[]{Gui,Core}.Contains(Path.GetFileName(key),StringComparer.OrdinalIgnoreCase));
+                    Need(paths.Add(key) && Digest().IsMatch(hash));
                 }
             }
         }
-        return catalog;
+
     }
 }
 
@@ -188,7 +205,7 @@ internal sealed partial class Store
 #endif
     }
     string Index=>Path.Combine(Root,"catalog.json");
-    internal string Archive(Release r)=>FromDisk?Path.Combine(Root,"packages-v1",r.Manifest.Id,r.Manifest.Version+".zip"):Path.Combine(Root,r.Sha256+".zip");
+    internal string Archive(Release r)=>r.LocalFile??(FromDisk?Path.Combine(Root,"packages-v1",r.Manifest.Id,r.Manifest.Version+".zip"):Path.Combine(Root,r.Sha256+".zip"));
     public Catalog? Cached()
     {
         try { return Current=new FileInfo(Index).Length<=4194304? CatalogRules.Parse(File.ReadAllBytes(Index)):null; }
@@ -209,7 +226,7 @@ internal sealed partial class Store
                 timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
                 var token=timeout.Token;
                 using var request=new HttpRequestMessage(HttpMethod.Get,endpoints[i]);
-                request.Headers.UserAgent.ParseAdd("MMU/0.2.0");
+                request.Headers.UserAgent.ParseAdd("MMU/0.2.1");
                 request.Headers.Accept.ParseAdd("application/vnd.github.raw+json");
                 using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
                 response.EnsureSuccessStatusCode();
@@ -246,6 +263,14 @@ internal sealed partial class Store
     }
     public async Task<SyncResult> Sync(CancellationToken stop=default)
     {
+        var result=await SyncBase(stop);
+        var combined=IncludeLocal(result.Catalog,stop);
+        Current=combined;
+        return result with {Catalog=combined};
+    }
+
+    async Task<SyncResult> SyncBase(CancellationToken stop)
+    {
         if(FromDisk) return new(Cached()??throw new InvalidDataException("本地插件目录缺失或格式异常。"),false,null);
         try
         {
@@ -279,7 +304,7 @@ internal sealed partial class Store
             for(int hop=0;hop<=3;hop++)
             {
                 using var request=new HttpRequestMessage(HttpMethod.Get,url);
-                request.Headers.UserAgent.ParseAdd("MMU/0.2.0");
+                request.Headers.UserAgent.ParseAdd("MMU/0.2.1");
                 using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
                 if(response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.MovedPermanently or
                    HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect or HttpStatusCode.SeeOther)
@@ -327,7 +352,9 @@ internal sealed partial class Store
     {
         var path=Archive(release);
         var info=release.Manifest;
+        if(release.LocalFile!=null) Inspection.RejectLink(path);
         if(File.Exists(path) && new FileInfo(path).Length==release.Bytes && Hash(path)==release.Sha256) return;
+        if(release.LocalFile!=null) throw new InvalidDataException("本地 ZIP 已移走或内容有变，请刷新插件目录。");
         if(FromDisk) throw new InvalidDataException("本地插件包缺失或 SHA-256 校验失败。");
         if(info.Id=="protocolrank")
         {

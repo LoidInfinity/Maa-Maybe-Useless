@@ -76,24 +76,40 @@ internal sealed partial class Plugin(Entry entry, Release release, Store store)
         return next==null?null:new(Entry,next,Store);
     }
 
+    internal IReadOnlyDictionary<string,string> Assets(string version)
+    {
+        if(Release.Modules?.GetValueOrDefault(version) is not {} addon) return Info.Resources;
+        return new Dictionary<string,string>(Info.Resources){[Extension.Module(version)]=addon.Sha256};
+    }
+
     internal Receipt Registration(Host h,DateTimeOffset time) =>
         new(Id,Info.Version,h.Version,time,Info.Extension,
-            Info.Resources[Extension.Module(h.Version)],Info.Runtime);
+            Assets(h.Version)[Extension.Module(h.Version)],Info.Runtime);
 
-    internal void Extract(string plugin)
+    internal static void ValidateLayout(ZipArchive z,PackageInfo info)
     {
+        var expected=info.Resources.Keys.Select(p=>"assets/"+p).Append("manifest.json").ToHashSet(StringComparer.Ordinal);
+        if(z.Entries.Count!=expected.Count || !z.Entries.All(e=>expected.Remove(e.FullName)))
+            throw new InvalidDataException("ZIP 内容与 manifest.json 声明的文件不一致。");
+        long limit=info.Id=="protocolrank" ? 512L*1024*1024 : 268435456;
+        foreach(var e in z.Entries)
+            if(e.FullName!="manifest.json" && (e.Length>134217728 || (limit-=e.Length)<0))
+                throw new InvalidDataException("插件包解压大小超出限制。");
+    }
+
+    internal void Extract(string plugin,string hostVersion)
+    {
+        if(Release.LocalFile!=null) Inspection.RejectLink(Release.LocalFile);
         using var file=new FileStream(Store.Archive(Release),FileMode.Open,FileAccess.Read,FileShare.Read);
         if(file.Length!=Release.Bytes || Convert.ToHexString(SHA256.HashData(file))!=Release.Sha256)
             throw new InvalidDataException("本地插件包校验失败。");
         file.Position=0;
         using var z=new ZipArchive(file,ZipArchiveMode.Read);
-        long total=0;
-        long expandedLimit=Id=="protocolrank" ? 512L*1024*1024 : 268435456;
+        ValidateLayout(z,Info);
         void Write(string name,string target,string digest)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var part=z.GetEntry(name)??throw new InvalidDataException("插件包缺少 "+name);
-            if(part.Length>134217728 || (total+=part.Length)>expandedLimit) throw new InvalidDataException("解压大小超出限制。");
             using(var input=part.Open())
             using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None))
             {
@@ -108,10 +124,8 @@ internal sealed partial class Plugin(Entry entry, Release release, Store store)
             }
             Require(target,digest);
         }
-        var expected=Info.Resources.Keys.Select(p=>"assets/"+p).Append("manifest.json").ToHashSet(StringComparer.Ordinal);
-        if(z.Entries.Count!=expected.Count || !z.Entries.All(e=>expected.Remove(e.FullName)))
-            throw new InvalidDataException("插件包包含未声明的文件。");
         foreach(var (path,digest) in Info.Resources)
             Write("assets/"+path,Path.Combine(plugin,path),digest);
+        Store.AddModule(Release,hostVersion,plugin);
     }
 }

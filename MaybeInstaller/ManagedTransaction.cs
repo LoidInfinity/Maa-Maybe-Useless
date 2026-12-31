@@ -27,8 +27,9 @@ internal sealed partial class ManagedPlan
         }
         if(id!=RuntimeStamp.Folder)
         {
-            var old=installed[id];
-            foreach(var asset in old.Info.Resources) expected[asset.Key]=asset.Value;
+            // An opt-in local build switch always preserves the previous folder.
+            if(members[id].Verified is not {} old) return false;
+            foreach(var asset in old.Assets(InstalledHost.Version)) expected[asset.Key]=asset.Value;
         }
         var dirs=new Stack<string>();
         dirs.Push(dir);
@@ -56,6 +57,8 @@ internal sealed partial class ManagedPlan
         if(action==Operation.Uninstall) changed.Add(selected.Id);
         if(ChangesRuntime) changed.Add(RuntimeStamp.Folder);
         var stampTime=DateTimeOffset.Now;
+        Receipt Registration(Plugin p)=>p.Registration(host,action==Operation.Migrate
+            ? members[p.Id].Receipt!.InstalledAt : stampTime);
         var undo=new Stack<Action>();
         var stagedHashes=new Dictionary<string,string>();
         string Expected(string name)=>name==Gui ? target?.Host.Gui??host.StockGui : target?.Host.Core??host.StockCore;
@@ -88,7 +91,7 @@ internal sealed partial class ManagedPlan
         void CheckModule(Plugin p,string dir)
         {
             p.CheckPlugin(dir);
-            if(!p.HasAssets(dir) || p.GetReceipt(dir)!=p.Registration(host,stampTime))
+            if(p.AssetIssue(dir,host.Version)!=null || p.GetReceipt(dir)!=Registration(p))
                 throw new IOException("插件资源或注册信息校验失败。");
         }
         VerifyLive();
@@ -122,13 +125,15 @@ internal sealed partial class ManagedPlan
             foreach(var (id,p) in write)
             {
                 var dir=Stage(id);
-                p.Extract(dir);
-                SaveMarker(dir,p.Registration(host,stampTime));
+                if(action==Operation.Migrate) StageMigration(p,dir);
+                else p.Extract(dir,host.Version);
+                SaveMarker(dir,Registration(p));
                 CheckModule(p,dir);
                 stagedHashes[id]=Hash(Path.Combine(dir,Marker));
             }
             report(40,"复核目标目录和已安装插件");
             var check=new ManagedPlan(selected,root,host);
+            if(action==Operation.Migrate) check.Plan(action);
             if(!fingerprint.SequenceEqual(check.fingerprint)) throw new IOException("目标状态已改变，请刷新。");
             VerifyLive();
             Directory.CreateDirectory(Path.Combine(tx,"old"));
@@ -149,7 +154,7 @@ internal sealed partial class ManagedPlan
                 RejectLink(live);
                 if(Directory.Exists(live))
                 {
-                    if(id==RuntimeStamp.Folder ? current==null : !installed.ContainsKey(id))
+                    if(id==RuntimeStamp.Folder ? current==null && previous==null : !members.ContainsKey(id))
                         throw new IOException("发现未登记目录，已停止操作。");
                     Directory.Move(live,before);
                     undo.Push(()=>Directory.Move(before,live));
@@ -166,12 +171,16 @@ internal sealed partial class ManagedPlan
             if(target!=null)
             {
                 if(ReadMarker<RuntimeStamp>(shared)!=target.Stamp) throw new IOException("运行环境记录不符。");
-                CheckBackup(shared);
+                CheckBackup(shared,host);
             }
             foreach(var (id,p) in write) CheckModule(p,Location(id));
-            foreach(var (id,r) in receipts)
-                if(!changed.Contains(id) && ReadMarker<Receipt>(Location(id))!=r)
-                    throw new IOException("其他插件的注册信息发生变化。");
+            foreach(var (id,member) in members)
+            {
+                if(changed.Contains(id)) continue;
+                var peer=ReadMember(Location(id));
+                if(!Directory.Exists(Location(id)) || peer==null || peer.Stamp!=member.Stamp || peer.Issue!=member.Issue)
+                    throw new IOException($"「{member.Name}」的安装记录发生变化。");
+            }
             if(action==Operation.Uninstall && Directory.Exists(Location(selected.Id)))
                 throw new IOException("插件未成功移除。");
         }
@@ -186,8 +195,10 @@ internal sealed partial class ManagedPlan
             throw new IOException("本次操作未生效，已还原。"+failure.Message,failure);
         }
         var result=action switch {
+            Operation.Migrate=>MigrationMessage(true),
             Operation.UpdateRuntime or Operation.RepairRuntime=>$"共享运行环境 v{target!.Version} 已就绪，插件保持原版本。",
             Operation.Uninstall=>target==null?"已卸载最后一个插件，原版 MAA 已还原。":"已卸载插件，保留共享环境和其他插件。",
+            Operation.Repair when members[selected.Id].Switchable=>"已切换到目录中的同版本构建。",
             Operation.Repair=>"已修复插件。",
             Operation.Update=>"已更新插件。",
             _=>"已安装插件。"
@@ -196,8 +207,23 @@ internal sealed partial class ManagedPlan
         {
             // Successful operations leave no transaction directory in the active namespace.
             var saved=Location("preserved-"+key);
-            Directory.Move(tx,saved);
+            // Windows may briefly hold files in the retired runtime after an upgrade.
+            // Only retry this post-commit rename. Never replay an installation.
+            for(int attempt=0;;attempt++)
+            {
+                try { Directory.Move(tx,saved);break; }
+                catch(IOException ex) when(attempt<5 && (ex.HResult&0xffff) is 5 or 32 or 33 &&
+                    Directory.Exists(tx) && !Directory.Exists(saved))
+                {
+                    System.Threading.Thread.Sleep(80<<attempt);
+                }
+            }
             tx=saved;
+            if(action==Operation.Migrate)
+            {
+                report(100,"迁移完成");
+                return result+" 旧插件和原备份已保留在 "+saved;
+            }
             foreach(var id in changed)
             {
                 var old=Retired(id);
@@ -207,7 +233,7 @@ internal sealed partial class ManagedPlan
                 {
                     var keep=Location("preserved-"+key+"-"+id);
                     Directory.Move(old,keep);
-                    result+=" 已保留修改过的文件 "+keep;
+                    result+=" 原文件保留在 "+keep;
                 }
             }
             Directory.Delete(tx,true);

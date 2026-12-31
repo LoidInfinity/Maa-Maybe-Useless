@@ -61,6 +61,13 @@
     </Grid.RowDefinitions>
     <DockPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+         <Button x:Name="InstalledFolder" Style="{StaticResource Flat}" Click="OpenInstalledFolder" MinHeight="22"
+                 Margin="0,0,12,0" AutomationProperties.Name="打开已安装插件目录" Visibility="Collapsed">
+          <StackPanel Orientation="Horizontal">
+           <TextBlock Style="{StaticResource Icon}" Text="&#xED25;" Margin="0,0,6,0"/>
+           <TextBlock Text="已安装插件目录" FontSize="13"/>
+          </StackPanel>
+         </Button>
          <TextBlock x:Name="MaaVersion" FontFamily="Segoe UI Semibold" Style="{StaticResource Caption}"/>
          <Ellipse x:Name="ProcessDot" Width="7" Height="7" Fill="{DynamicResource Good}" Margin="16,2,6,0" Visibility="Collapsed"/>
          <TextBlock x:Name="ProcessText" Style="{StaticResource Caption}"/>
@@ -105,11 +112,19 @@
         </Button>
         <TextBlock x:Name="Count" FontSize="15" FontWeight="DemiBold" VerticalAlignment="Center" Text="插件目录"/>
        </DockPanel>
-       <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Rule}" Padding="14,13">
-        <DockPanel>
-         <Ellipse x:Name="SyncDot" Width="7" Height="7" Margin="0,1,8,0" Fill="{DynamicResource Weak}"/>
-         <TextBlock x:Name="SyncState" Style="{StaticResource Caption}" Text="正在读取目录" TextWrapping="Wrap"/>
-        </DockPanel>
+       <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Rule}" Padding="9,9,9,11">
+        <StackPanel>
+         <Button x:Name="LocalFolder" Click="OpenLocalFolder" AutomationProperties.Name="打开本地插件目录" MinHeight="32" Padding="6,3">
+          <StackPanel Orientation="Horizontal">
+           <TextBlock Style="{StaticResource Icon}" Text="&#xED25;" Foreground="{DynamicResource Accent}" Margin="0,0,8,0"/>
+           <TextBlock Text="打开本地插件目录" FontSize="13"/>
+          </StackPanel>
+         </Button>
+         <DockPanel Margin="5,9,3,0">
+          <Ellipse x:Name="SyncDot" Width="7" Height="7" Margin="0,1,8,0" Fill="{DynamicResource Weak}"/>
+          <TextBlock x:Name="SyncState" Style="{StaticResource Caption}" Text="正在读取目录" TextWrapping="Wrap"/>
+         </DockPanel>
+        </StackPanel>
        </Border>
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="8,0,8,8">
         <StackPanel x:Name="Choices"/>
@@ -192,7 +207,9 @@
             </Button>
            </StackPanel>
            <StackPanel VerticalAlignment="Center">
-             <TextBlock x:Name="Message" Style="{StaticResource Caption}" TextWrapping="Wrap" Text="正在检查 MAA 目录…" MaxHeight="56" TextTrimming="CharacterEllipsis"/>
+             <ScrollViewer x:Name="MessageScroll" MaxHeight="82" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+               <TextBlock x:Name="Message" Style="{StaticResource Caption}" TextWrapping="Wrap" Text="正在检查 MAA 目录…"/>
+             </ScrollViewer>
              <ProgressBar x:Name="Progress" Margin="0,8,0,0" Visibility="Collapsed" Height="4" Minimum="0" Maximum="100" Foreground="{DynamicResource Accent}"/>
            </StackPanel>
          </DockPanel>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../SharedGui/Gui.props" />
+  <PropertyGroup>
+    <AssemblyName>Maybe.ProtocolRank</AssemblyName>
+    <Version>1.0.0-beta.2</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Level.cs;../Pacts.cs;../Matchup.cs;../Briefing.cs" />
+    <InternalsVisibleTo Include="ProtocolRank.Tests" />
+    <EmbeddedResource Include="EmptyGrids.json" LogicalName="EmptyGrids.json" />
+    <EmbeddedResource Include="../Data/*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

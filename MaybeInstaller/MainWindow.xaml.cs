@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        LocalFolder.ToolTip=$"将 MMU 插件 ZIP 复制到此处，然后刷新插件目录。\n{store.ImportFolder}";
         string version=$"v{SelfUpdate.CurrentVersion}{(store.FromDisk?"-local":"")}";
         FrameworkVersion.Text="MMU   "+version;
         UpdateSource.Text=$"当前版本 {version}    ·    GitHub / LoidInfinity / Maa-Maybe-Useless";
@@ -45,10 +46,14 @@ public partial class MainWindow : Window
     Entry[] entries=[];
     Entry? selected;
     Plugin? engine;
-    bool syncing;
+    bool syncing,catalogReady;
+    string? lastAttempt;
+    DateTime hostUpdated;
+    (Plugin plugin,Status status)? pendingMigration;
     readonly Dictionary<string,TextBlock> labels=new();
     readonly Dictionary<string,Border> channels=new();
     const string BetaCaution="测试版插件可能存在未知的问题，请谨慎使用。";
+    const string LocalCaution="本地插件会在 MAA 中运行，请仅安装来源可信的 ZIP。";
     FrameworkUpdate? offer;
     bool checking;
     CancellationTokenSource? downloading;
@@ -71,15 +76,19 @@ public partial class MainWindow : Window
         AddSection("01   选择目录","用下拉菜单切换副本或拖入 MAA.exe。「启动 MAA」和「关闭 MAA」仅针对当前目录。关闭前请保存设置并停止任务。若 MAA 正在更新，请等待更新结束。");
         AddSection("02   安装与共存","左侧选择插件，点击右侧安装按钮。安装器会校验 SHA-256 并备份原版文件。插件共用一套运行环境。首次安装自动配置，普通更新只替换选中的插件。卸载最后一个插件后恢复原版 MAA。");
         AddSection("03   共享运行环境","MMU 会核对所有已安装插件的接口和最低版本。需要新环境时会随插件升级，也可点击「更新环境」单独升级。");
-        AddSection("04   同步与还原","点击插件目录右上角的刷新按钮检查新插件和更新。网络不可用时会使用缓存。卸载不需要下载。不要手动删除 maamaybeuseless 下的备份，建议更新 MAA 前先卸载插件。");
+        AddSection("04   同步与还原","点击插件目录右上角的刷新按钮检查新插件和更新。网络不可用时会使用缓存。卸载不需要下载。保留 maamaybeuseless 下的插件和备份。已适配的 MAA 更新完成后，MMU 会在目标程序退出时自动迁移。");
         AddSection("05   版本与更新",BetaCaution+" 请在「软件更新」中查看 MMU 的新版本及更新说明。"+(store.FromDisk?"本地预览版只支持手动检查。":"确认后才会下载更新并重启 MMU。"));
+        AddSection("06   冲突排查","选择标红的插件可查看具体原因。其他插件仍可独立操作。共享环境或备份异常时，请先核对 MAA 目录。"+
+            (store.FromDisk?"本地测试版同号构建不同时，核对校验值后可点击「切换构建」。旧目录会另行保留。":""));
+        AddSection("07   导入本地插件","点击「打开本地插件目录」，将符合 MMU 协议的 ZIP 直接复制到打开的文件夹，无需解压。点击插件目录右上角的刷新按钮，再选择插件安装。保留已装版本的 ZIP 供更新和卸载使用。上方的「已安装插件目录」按钮可查看当前 MAA 的安装文件。"+LocalCaution);
+        AddSection("08   MAA 更新后迁移","保持 MMU 打开或在更新后启动 MMU。检测到支持的新版 MAA 后，退出目标 MAA 即自动迁移已校验的插件。旧备份保留在 preserved- 目录。无需卸载重装。");
         if(selected!=null)
             foreach(var (line,i) in selected.Help.Select((line,i)=>(line,i)))
                 AddSection($"{selected.Name}   ·   {i+1:00}",line);
     }
 
-    async void SyncClick(object sender,RoutedEventArgs e)=>await Sync();
-    async Task Sync()
+    async void SyncClick(object sender,RoutedEventArgs e)=>await Sync(true);
+    async Task Sync(bool manual=false)
     {
         if(syncing||busy)return;
         syncing=true;
@@ -97,8 +106,19 @@ public partial class MainWindow : Window
             SyncState.Text=store.FromDisk?"本地测试 · 已加载":result.Offline?"离线 · 使用缓存":"GitHub · 已同步";
             SyncState.ToolTip=store.FromDisk?store.Root:result.Warning??"LoidInfinity/Maa-Maybe-Useless  ·  plugins";
             SyncDot.SetResourceReference(ShapeFill,result.Offline?"Warn":"Good");
+            int imports=result.Catalog.Plugins.Count(p=>p.Releases.Any(r=>r.LocalFile!=null));
+            if(imports!=0) SyncState.Text+=$"\n本地 ZIP  ·  {imports} 个插件";
+            if(store.ImportErrors.Length!=0)
+            {
+                var details=string.Join("\n",store.ImportErrors.Take(8));
+                SyncState.Text+=$"\n{store.ImportErrors.Length} 个导入问题";
+                SyncState.ToolTip=details;
+                SyncDot.SetResourceReference(ShapeFill,"Warn");
+                if(manual) MessageBox.Show(this,details,"MMU · 本地插件导入提示",MessageBoxButton.OK,MessageBoxImage.Warning);
+            }
             if(!busy)
             {
+                catalogReady=true;
                 LoadEntries(result.Catalog);
                 await Select(Input.Text,false);
             }
@@ -114,6 +134,7 @@ public partial class MainWindow : Window
         catch(OperationCanceledException) {}
         catch(Exception) when(shutdown.IsCancellationRequested) {}
         finally {syncing=false;Reload.IsEnabled=!busy;PaintProcess(maa);UpdateButtonState();}
+        await AutoMigrate();
     }
     void LoadEntries(Catalog catalog)
     {
@@ -132,7 +153,7 @@ public partial class MainWindow : Window
         foreach(var item in entries)
         {
             var panel=new StackPanel{Width=138};
-            var heading=new TextBlock{Text=item.Name,FontSize=15,FontWeight=FontWeights.DemiBold,TextTrimming=TextTrimming.CharacterEllipsis};
+            var heading=new TextBlock{Text=(item.Latest.LocalFile==null?"":"[本地] ")+item.Name,FontSize=15,FontWeight=FontWeights.DemiBold,TextTrimming=TextTrimming.CharacterEllipsis};
             heading.SetResourceReference(TextBlock.ForegroundProperty,selected==item?"Accent":"Ink");
             var line=new DockPanel{Margin=new Thickness(0,6,0,0)};
             var chip=new Border{CornerRadius=new CornerRadius(3),Padding=new Thickness(5,1,5,1),
@@ -143,7 +164,7 @@ public partial class MainWindow : Window
             labels[item.Id]=label;
             line.Children.Add(chip);line.Children.Add(label);
             panel.Children.Add(heading);panel.Children.Add(line);
-            var button=new Button{Content=panel,ToolTip=item.Summary,Margin=new Thickness(0,1,0,6),Padding=new Thickness(4,12,4,12)};
+            var button=new Button{Content=panel,ToolTip=item.Summary,Margin=new Thickness(0,1,0,4),Padding=new Thickness(4,8,4,8)};
             button.SetResourceReference(BackgroundProperty,selected==item?"AccentSoft":"Surface");
             button.SetResourceReference(BorderBrushProperty,selected==item?"Accent":"Rule");
             button.Click+=async (_,_)=>{
@@ -173,9 +194,11 @@ public partial class MainWindow : Window
         PaintChannel(ChannelBadge,version);
         string previous=installed!=null && installed!=version?$"已装 v{installed}  →  ":"";
         PluginVersion.Text=$"{previous}v{version}   ·   {release.Bytes/1048576.0:0.##} MB";
-        PluginVersion.ToolTip=PluginVersion.Text;
-        WarningText.Text=beta?BetaCaution:"当前安装的是测试版，可能存在未知的问题，请谨慎使用。";
-        BetaWarning.Visibility=beta||previousBeta?Visibility.Visible:Visibility.Collapsed;
+        if(release.LocalFile!=null) PluginVersion.Text+="   ·   本地 ZIP";
+        PluginVersion.ToolTip=release.LocalFile??PluginVersion.Text;
+        WarningText.Text=beta?BetaCaution:previousBeta?"当前安装的是测试版，可能存在未知的问题，请谨慎使用。":"";
+        if(release.LocalFile!=null) WarningText.Text+=LocalCaution;
+        BetaWarning.Visibility=WarningText.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
     }
     void ShowCard()
     {
@@ -247,9 +270,11 @@ public partial class MainWindow : Window
     {
         ReleaseTitle.Text="本版本更新内容";
         ReleaseNotes.Text=
-            "•  插件目录区分稳定版和测试版。安装或更新测试版插件前会提示风险。\n\n"+
-            "•  规程等级和角标补全可以同时安装，两种模式共用一套运行环境。\n\n"+
-            "•  在「软件更新」查看 MMU 的新版本与发行说明。插件更新仍在「插件管理」中进行。";
+            "•  支持 MAA 6.24.0。检测到新版 MAA 时，退出目标程序后自动迁移兼容插件，并为新版本重新建立备份。\n\n"+
+            "•  单个插件的安装记录异常时，其他插件仍可安装、更新和卸载。\n\n"+
+            "•  插件详情会显示文件名、版本或校验值，方便定位冲突。共享组件或备份异常会单独标明。"+
+            "\n\n•  可打开本地插件目录，复制 MMU 插件 ZIP 后刷新列表，确认来源后再安装。"+
+            (store.FromDisk?"\n\n•  本地测试插件支持确认后切换同版本构建，并保留旧目录。":"");
     }
     void UpdateButtonState()
     {
@@ -395,6 +420,7 @@ public partial class MainWindow : Window
     {
         typed.Stop();
         ++token;
+        pendingMigration=null;
         shown=null;
         ActionButton.IsEnabled=false;
         RuntimePanel.Visibility=Visibility.Collapsed;
@@ -457,6 +483,8 @@ public partial class MainWindow : Window
         }).ToArray()),MaaProcess.Read(input)));
         if(sequence!=token) return;
         PaintProcess(process);
+        hostUpdated=process==null ? default : File.GetLastWriteTimeUtc(process.Exe);
+        pendingMigration=null;
         ListButton.IsEnabled=paths.Count>0;
         if(focus==null)
         {
@@ -468,8 +496,9 @@ public partial class MainWindow : Window
             var label=labels[p.Id];
             PaintChannel(channels[p.Id],TargetRelease(p,s).Manifest.Version);
             label.Text=s.Label;
-            label.ToolTip=$"v{s.Receipt?.Version??p.Info.Version}   ·   {s.Label}";
+            label.ToolTip=$"v{s.Receipt?.Version??p.Info.Version}   ·   {s.Label}\n{s.Message}";
             label.SetResourceReference(TextBlock.ForegroundProperty,s.State switch{
+                Mode.Conflict or Mode.EnvironmentConflict=>"Bad",
                 Mode.Installed=>"Good", Mode.Clean or Mode.Invalid=>"Secondary", _=>"Warn"});
         }
         var chosen=results.First(x=>x.p.Id==focus.Id);
@@ -478,6 +507,9 @@ public partial class MainWindow : Window
         // The process may have exited or started while the plugin files were checked.
         var status=process==null ? chosen.s : chosen.s with {Running=process.Running || process.Updating};
         shown=status;
+        if(process is {Running:false,Updating:false})
+            foreach(var (plugin,candidate) in results)
+                if(candidate.Allows(Operation.Migrate)) {pendingMigration=(plugin,candidate);break;}
         if(status.Version!="" && status.State!=Mode.Invalid)
         {
             if(!paths.Contains(status.Root,StringComparer.OrdinalIgnoreCase)) paths.Add(status.Root);
@@ -492,6 +524,16 @@ public partial class MainWindow : Window
         };
         Paint(status);
         if(result!=null) { Message.Text=result;Message.ToolTip=result;Message.SetResourceReference(TextBlock.ForegroundProperty,"Good"); }
+        await AutoMigrate();
+    }
+
+    async Task AutoMigrate()
+    {
+        if(!catalogReady || busy || syncing || shutdown.IsCancellationRequested || pendingMigration is not {} pending) return;
+        var key=pending.status.Root+"|"+pending.status.Version+"|"+pending.status.Runtime!.Fingerprint;
+        if(key==lastAttempt) return;
+        lastAttempt=key;
+        await Run(Operation.Migrate,pending);
     }
     void PaintBadge(string label,string tone,string fill)
     {
@@ -508,6 +550,7 @@ public partial class MainWindow : Window
         {
             RuntimeText.Text=s.State switch {
                 Mode.EnvironmentRepair=>$"v{runtime.Current}  ·  需修复",
+                _ when runtime.Current==null && runtime.Required==null=>"未配置",
                 _ when runtime.Current==null=>$"v{runtime.Required}  ·  首次安装时配置",
                 _ when runtime.Upgrade!=null=>$"v{runtime.Current}  →  v{runtime.Upgrade}",
                 _=>$"v{runtime.Current}  ·  {runtime.Users} 个插件共用"
@@ -518,11 +561,14 @@ public partial class MainWindow : Window
         }
         bool ok=s.State is Mode.Installed;
         var tone=ok?"Good":s.State switch{
-            Mode.Clean=>"Secondary",Mode.Invalid or Mode.Conflict=>"Bad",_=>"Warn"};
+            Mode.Clean=>"Secondary",Mode.Invalid or Mode.Conflict or Mode.EnvironmentConflict=>"Bad",_=>"Warn"};
         PaintBadge(s.Label,tone,ok?"GoodSoft":tone switch{"Secondary"=>"Fill","Bad"=>"BadSoft",_=>"WarnSoft"});
         MaaVersion.Text=s.Version!=""?"MAA  v"+s.Version:"";
         var primary=s.Primary;
         ActionText.Text=primary switch{
+            Operation.Repair when s.CanSwitchBuild=>"切换构建",
+            _ when s.State is Mode.Conflict or Mode.EnvironmentConflict or Mode.Unsupported=>"暂不可用",
+            Operation.Migrate=>"迁移插件",
             Operation.RepairRuntime=>"修复环境",
             Operation.Update=>"更新插件",Operation.Repair=>"修复插件", Operation.Uninstall=>"卸载插件",
             _=>"安装插件"
@@ -535,7 +581,10 @@ public partial class MainWindow : Window
         Extra.Content="卸载";
         Extra.IsEnabled=s.Allows(Operation.Uninstall);
         var wait=s.Running && (s with {Running=false}).Allows(primary);
-        Message.Text=wait?(maa?.Updating==true?"MAA 正在更新，请等待更新结束。":"请先关闭此目录的 MAA，退出后将自动刷新。"):s.Message;
+        var prompt=maa?.Updating==true?"MAA 正在更新，请等待更新结束。":"请先关闭此目录的 MAA，退出后将自动刷新。";
+        if(s.State==Mode.Migration) prompt=maa?.Updating==true?"MAA 正在更新，完成后再迁移。":"退出此目录的 MAA 后将自动迁移，无需卸载插件。";
+        Message.Text=!wait?s.Message:s.State is Mode.Conflict or Mode.Incomplete?s.Message+"\n"+prompt:prompt;
+        MessageScroll.ScrollToTop();
         Message.ToolTip=Message.Text;
         Message.SetResourceReference(TextBlock.ForegroundProperty,wait?"Warn":ok?"Secondary":tone);
     }
@@ -543,6 +592,9 @@ public partial class MainWindow : Window
     void PaintProcess(MaaProcess? target)
     {
         maa=target;
+        var folder=target==null?null:Path.Combine(target.Root,Package.Folder);
+        InstalledFolder.Visibility=Directory.Exists(folder)?Visibility.Visible:Visibility.Collapsed;
+        InstalledFolder.ToolTip="查看此 MAA 的插件和备份，导入请使用左侧按钮。\n"+folder;
         bool running=target?.Running==true;
         ProcessDot.Visibility=target==null?Visibility.Collapsed:Visibility.Visible;
         ProcessText.Text=target switch { null=>"", {Updating:true}=>"更新中", {Multiple:true}=>"多个进程",
@@ -605,7 +657,7 @@ public partial class MainWindow : Window
 
     async Task Watch()
     {
-        if(watching || busy || typed.IsEnabled || !IsVisible || WindowState==WindowState.Minimized) return;
+        if(watching || busy || syncing || typed.IsEnabled || !IsVisible) return;
         var input=Input.Text;
         if(string.IsNullOrWhiteSpace(input)) return;
         var sequence=token;
@@ -615,7 +667,8 @@ public partial class MainWindow : Window
         {
             // During an updater swap MAA.exe can disappear for a moment.
             var process=await Task.Run(()=>MaaProcess.Read(input));
-            if(!busy && sequence==token && maa==snapshot && process!=snapshot)
+            if(!busy && sequence==token && maa==snapshot && (process!=snapshot ||
+                (process!=null && File.GetLastWriteTimeUtc(process.Exe)!=hostUpdated)))
                 await Inspect(input,false);
         }
         catch(Exception ex){Debug.WriteLine(ex.Message);}
@@ -628,6 +681,26 @@ public partial class MainWindow : Window
         if(string.IsNullOrWhiteSpace(Input.Text)) await Search(false); else await Select(Input.Text,false);
     }
     async void AutoFind(object sender,RoutedEventArgs e)=>await Search(true);
+    void OpenLocalFolder(object sender,RoutedEventArgs e)=>OpenFolder(store.ImportFolder,true);
+    void OpenInstalledFolder(object sender,RoutedEventArgs e)
+    {
+        if(maa is {} target) OpenFolder(Path.Combine(target.Root,Package.Folder),false);
+    }
+    void OpenFolder(string path,bool imports)
+    {
+        try
+        {
+            Inspection.RejectLink(path);
+            if(imports) Directory.CreateDirectory(path);
+            if(!Directory.Exists(path)) throw new DirectoryNotFoundException("该目录已不存在，请刷新状态。");
+            Process.Start(new ProcessStartInfo(path){UseShellExecute=true,Verb="open"});
+            if(imports) Footer.Text="复制 MMU 插件 ZIP 后，点击插件目录右上角刷新。";
+        }
+        catch(Exception error) when(error is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            MessageBox.Show(this,error.Message+"\n"+path,"MMU · 无法打开目录",MessageBoxButton.OK,MessageBoxImage.Warning);
+        }
+    }
     async void ChooseFolder(object sender,RoutedEventArgs e)
     {
         var dlg=new OpenFolderDialog{Title="请选择包含 MAA.exe 的目录",Multiselect=false};
@@ -670,18 +743,24 @@ public partial class MainWindow : Window
     }
     async void RuntimeAction(object sender,RoutedEventArgs e)=>await Run(Operation.UpdateRuntime);
     async void Uninstall(object sender,RoutedEventArgs e)=>await Run(Operation.Uninstall);
-    async Task Run(Operation op)
+    async Task Run(Operation op,(Plugin plugin,Status status)? automatic=null)
     {
-        if(busy || syncing || engine is not Plugin chosen || shown is not Status target || !target.Allows(op))return;
+        var chosen=automatic?.plugin??engine;
+        var target=automatic?.status??shown;
+        if(busy || syncing || chosen==null || target==null || !target.Allows(op))return;
         var package=op==Operation.Update?chosen.Upgrade(target.Host!)!:chosen;
-        var verb=op switch {Operation.RepairRuntime=>"修复",Operation.UpdateRuntime=>"更新",Operation.Update=>"更新",Operation.Install=>"安装",Operation.Repair=>"修复",_=>"卸载"};
-        var global=op is Operation.UpdateRuntime or Operation.RepairRuntime;
-        var subject=global ? "共享运行环境" : chosen.Entry.Name;
+        var verb=op switch {Operation.Migrate=>"迁移",Operation.RepairRuntime=>"修复",Operation.UpdateRuntime=>"更新",Operation.Update=>"更新",Operation.Install=>"安装",Operation.Repair=>"修复",_=>"卸载"};
+        bool switching=op==Operation.Repair && target.CanSwitchBuild;
+        if(switching) verb="切换构建";
+        var global=op is Operation.UpdateRuntime or Operation.RepairRuntime or Operation.Migrate;
+        var subject=op==Operation.Migrate?"MAA 插件":global ? "共享运行环境" : chosen.Entry.Name;
         string explanation=op switch {
+            Operation.Migrate=>target.Message,
             Operation.UpdateRuntime or Operation.RepairRuntime=>$"只{verb}共享环境，保留已安装的 {target.Runtime!.Users} 个插件及其版本。",
             Operation.Uninstall when target.Runtime!=null=>target.Runtime.Users==1 ? "将移除最后一个插件及共享环境，恢复原版 MAA。个人配置保留。" : "只卸载此插件，保留其他插件及共享运行环境。",
             Operation.Install when target.Runtime!=null=>target.Runtime.Users==0 ? "首次安装将备份 MAA.dll 和 MaaCore.dll，配置共享环境。" : "将安装此插件，保留其他插件和个人配置。",
             Operation.Update=>"将更新插件，保留原版备份。",
+            Operation.Repair when target.CanSwitchBuild=>target.Message+"\n将换用本地目录中的构建。原插件文件夹会保存在 maamaybeuseless 下的 preserved- 目录中。",
             Operation.Repair=>"将用已校验的文件修复插件，保留原版备份。",
             _=>"将校验备份并还原原版文件，移除插件资源。"
         };
@@ -691,18 +770,24 @@ public partial class MainWindow : Window
             explanation+=next==rt.Current && !global ? $"\n运行环境 v{next} 可直接复用。" :
                 $"\n共享运行环境  {(rt.Current!=null && rt.Current!=next?"v"+rt.Current+" → ":"")}v{next}  ·  API {Extension.Current}";
         }
+        bool local=!global && op!=Operation.Uninstall && package.Release.LocalFile!=null;
         if(!global && op!=Operation.Uninstall)
-            explanation+=$"\n\n插件来源  {(store.FromDisk?"本地测试目录":"GitHub · LoidInfinity/Maa-Maybe-Useless")}\n版本  v{package.Info.Version}  ·  {package.Release.Bytes/1048576.0:0.##} MB";
+        {
+            var source=package.Release.LocalFile??(store.FromDisk?"本地测试目录":"GitHub · LoidInfinity/Maa-Maybe-Useless");
+            explanation+=$"\n\n插件来源  {source}\n版本  v{package.Info.Version}  ·  {package.Release.Bytes/1048576.0:0.##} MB";
+        }
         if(!global && op!=Operation.Uninstall && package.Info.Extension!=null)
             explanation+=$"\n接口 API {package.Info.Extension.Api}  ·  "+string.Join("、",package.Info.Extension.Slots.Select(key=>key switch {
                 Extension.Panel=>"基建面板",Extension.Submit=>"基建任务",Extension.Progress=>"培养回调",
                 Extension.Modes=>"卫戍模式",Extension.OperBox=>"干员识别",_=>key}));
         bool beta=!global && op!=Operation.Uninstall && Maybe.PluginVersion.IsPrerelease(package.Info.Version);
         if(beta) explanation=BetaCaution+"\n\n"+explanation;
-        if(MessageBox.Show(this,$"{verb}「{subject}」？\n\nMAA v{target.Version}\n{target.Root}\n\n{explanation}",
-            beta?"MMU · 测试版插件":"MMU",MessageBoxButton.OKCancel,beta?MessageBoxImage.Warning:MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
+        if(local) explanation=$"{LocalCaution}\n插件 ID  {package.Id}\nSHA-256  {package.Release.Sha256}\n\n"+explanation;
+        var question=switching?$"切换「{subject}」的本地构建？":$"{verb}「{subject}」？";
+        if(automatic==null && MessageBox.Show(this,$"{question}\n\nMAA v{target.Version}\n{target.Root}\n\n{explanation}",
+            local?"MMU · 本地插件":beta?"MMU · 测试版插件":"MMU",MessageBoxButton.OKCancel,beta||local?MessageBoxImage.Warning:MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
 
-        if(engine!=chosen || shown!=target)return;
+        if(automatic==null && (engine!=chosen || shown!=target))return;
         busy=true;
         Reload.IsEnabled=Choices.IsEnabled=false;
         ++token;
@@ -719,7 +804,7 @@ public partial class MainWindow : Window
             var offset=op==Operation.Uninstall?0:50;
             if(offset>0)
             {
-                Report(1,store.FromDisk?"校验本地插件…":"检查缓存并从 GitHub 获取插件…");
+                Report(1,store.FromDisk||local?"校验本地插件…":"检查缓存并从 GitHub 获取插件…");
                 await Task.Run(()=>ManagedPlan.Create(chosen,target,op).Fetch(n=>Report(n/2,$"获取组件   {n}%"),shutdown.Token));
             }
             result=await Task.Run(()=>chosen.Apply(target,op,(n,t)=>Report(offset+n*(100-offset)/100,t)));
@@ -734,7 +819,13 @@ public partial class MainWindow : Window
         }
         History.Add(new(DateTimeOffset.Now,subject+" · "+verb,target.Version,target.Root,ok,result));
         await Inspect(Input.Text,true,ok?result:null);
-        if(!ok) MessageBox.Show(this,result,"操作未完成",MessageBoxButton.OK,MessageBoxImage.Warning);
+        if(!ok && automatic!=null)
+        {
+            Message.Text="自动迁移未完成。"+result;
+            Message.ToolTip=Message.Text;
+            Message.SetResourceReference(TextBlock.ForegroundProperty,"Bad");
+        }
+        else if(!ok) MessageBox.Show(this,result,"操作未完成",MessageBoxButton.OK,MessageBoxImage.Warning);
     }
 
     void RenderLog()

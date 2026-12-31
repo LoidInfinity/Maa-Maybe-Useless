@@ -4,6 +4,7 @@ MMU 共享运行环境 1.0.0 为每个 Windows x64 宿主分别生成 `MaaCore.d
 
 | MAA 版本 | 对应上游提交 | 本地构建目录 |
 | --- | --- | --- |
+| 6.24.0 | [4504d73](https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/4504d730df223725be888a4b1e87ae63161a2409) | `tools/local/deep/src6240` |
 | 6.23.5 | [c5a3115](https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/c5a3115dd3d4fc7cd4d0c7d6e74974dfa5a8bb7f) | `tools/local/deep/src5` |
 | 6.23.4 | [f380458](https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/f380458967b54995db4faeb05e99a6c79c1f4914) | `tools/local/deep/src4` |
 | 6.23.3 | [2ad2c02](https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/2ad2c02e12e58f0aa9e6204f0f79e9763339b6a5) | `tools/local/deep/src3` |
@@ -36,6 +37,7 @@ if ($LASTEXITCODE) { throw 'MaaDeps extraction failed' }
 ```powershell
 $version = '6.23.5'
 $commits = @{
+    '6.24.0' = '4504d730df223725be888a4b1e87ae63161a2409'
     '6.23.5' = 'c5a3115dd3d4fc7cd4d0c7d6e74974dfa5a8bb7f'
     '6.23.4' = 'f380458967b54995db4faeb05e99a6c79c1f4914'
     '6.23.3' = '2ad2c02e12e58f0aa9e6204f0f79e9763339b6a5'

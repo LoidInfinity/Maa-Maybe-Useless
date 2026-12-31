@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../../SharedGui/Gui.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <AssemblyName>ProtocolRank.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MaaRank.csproj" />
+    <Reference Update="MAA;HandyControl;Newtonsoft.Json;Stylet" Private="true" />
+  </ItemGroup>
+</Project>

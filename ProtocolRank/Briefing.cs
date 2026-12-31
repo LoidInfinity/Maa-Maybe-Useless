@@ -16,10 +16,13 @@ internal sealed class Briefing
         if (!string.IsNullOrEmpty(text)) fields[key]=text;
     }
 
-    internal void ObserveMap(byte[] bgr)
+    internal void ObserveMap(byte[] bgr)=>ObserveMap(bgr,null);
+    internal void ObserveMap(byte[] bgr,string[]? pacts)
     {
         // Inspect the small map while the pre-match screen is verified. Ignore the red spawns.
-        Pacts.Read(bgr,Record);
+        if(pacts is {Length:10} && pacts.ToHashSet().SetEquals(Core))
+            for(int i=0;i<pacts.Length;i++)Record("Pact"+i,pacts[i]);
+        else Pacts.Read(bgr,Record);
         preview=Matchup.Preview(bgr);
         int top=0,bottom=0,warm=0,snow=0;
         for(int y=162;y<272;y++)
@@ -77,7 +80,7 @@ internal sealed class Briefing
         var active=sides[right?1:0];
         string Describe(HashSet<string> group)=>string.Join("、",group)+(known?"":"（识别不完整）");
         string stage=preview switch { "m02"=>"02 沙地","m03"=>"03 铁板箱","m10"=>"10 盐坨子炮","m06"=>"06 沼泽",
-            "m05"=>"05 城区","m09"=>"09 雪地隐匿格","m12"=>"12 宫殿加速格",
+            "m04"=>"04 沙地侵蚀格","m05"=>"05 城区","m09"=>"09 雪地隐匿格","m11"=>"11 雪地冰面","m12"=>"12 宫殿加速格",
             _=>level<=4 ? "01" : terrain };
         // AlphaArk solo training used only 复奏. The portrait picker falls back
         // to another visible strategy when 复奏 cannot be selected.

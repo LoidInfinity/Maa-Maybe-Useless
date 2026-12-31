@@ -5,12 +5,13 @@ import argparse, shutil, subprocess
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
 parser.add_argument("deps", type=Path)
-parser.add_argument("version", choices=['6.23.3','6.23.4','6.23.5'])
+parser.add_argument("version", choices=['6.23.3','6.23.4','6.23.5','6.24.0'])
 parser.add_argument("--cmake", default=r"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe")
 args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent
 source = args.source.resolve()
-out = root/"tools/local/deep"/("src"+args.version[-1])
+suffix = args.version[-1] if args.version.startswith("6.23.") else args.version.replace(".","")
+out = root/"tools/local/deep"/("src"+suffix)
 if source == out or out in source.parents or source in out.parents:
     raise ValueError("Independent source and stage required")
 out.mkdir(parents=True,exist_ok=True)

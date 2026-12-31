@@ -1,4 +1,5 @@
 using Maybe;
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using static Maybe.Package;
@@ -79,6 +80,65 @@ internal static class ManagedCases
                 "standalone package "+entry.Id);
         }
         var version=Read(a).Version;
+        async Task LocalImports()
+        {
+            const string custom="sample";
+            var originalCatalog=Hash(Path.Combine(cache,"catalog.json"));
+            var source=store.Archive(Pick(c).Release);
+            string Zip(string file)=>Path.Combine(store.ImportFolder,file+".zip");
+            void Pack(string file,string id,string ver,bool extra=false)
+            {
+                using var input=ZipFile.OpenRead(source);
+                using var output=ZipFile.Open(Zip(file),ZipArchiveMode.Create);
+                foreach(var entry in input.Entries)
+                {
+                    using var content=entry.Open();
+                    using var target=output.CreateEntry(entry.FullName).Open();
+                    if(entry.FullName!="manifest.json") { content.CopyTo(target);continue; }
+                    var info=JsonNode.Parse(content)!;
+                    info["Id"]=id;
+                    info["Name"]="自制插件";
+                    info["Version"]=ver;
+                    JsonSerializer.Serialize(target,info);
+                }
+                if(extra) output.CreateEntry("assets/../MAA.dll");
+            }
+            Pack("local",custom,"1.0.0");
+            Pack("collision",a,"9.9.9");
+            Pack("unexpected","unsafe","1.0.0",true);
+            File.WriteAllText(Zip("broken"),"not a zip");
+            File.Copy(source,Zip("copy"));
+            await store.Sync();
+            Check(Pick(custom).Entry.Name=="自制插件" && Pick(custom).Release.LocalFile==Zip("local") &&
+                Read(custom).State==Mode.Clean && store.ImportErrors.Length==3 && Read(a).State==Mode.Clean &&
+                Pick(c).Release.LocalFile==Zip("copy") && store.Current!.Plugins.Length==5,
+                "ZIP discovery, bad file isolation, reserved IDs, offline copy and no automatic install");
+            await Apply(custom,Operation.Install);
+            Check(Read(c).State==Mode.Conflict && Read(a).Allows(Operation.Install),"local plugin respects shared hooks");
+            Pack("next",custom,"1.0.1");
+            await store.Sync();
+            Check(Read(custom).State==Mode.Upgrade,"local versions merged for update");
+            await Apply(custom,Operation.Update);
+            await Apply(custom,Operation.Uninstall);
+            Restored();
+            var saved=Pick(custom);
+            File.AppendAllText(Zip("next"),"changed");
+            try { await store.Fetch(saved.Release);throw new Exception("changed ZIP accepted"); }
+            catch(InvalidDataException) { Check(true,"refuse ZIP replaced after discovery"); }
+            foreach(var file in new[]{"local","next","collision","unexpected","broken","copy"}) File.Delete(Zip(file));
+            await store.Sync();
+            Check(store.Current!.Plugins.Length==4 && store.ImportErrors.Length==0 &&
+                Hash(Path.Combine(cache,"catalog.json"))==originalCatalog,"rescan removes local entries and keeps catalog intact");
+            var offline=new Store(Path.Combine(temp,"cached-imports"),new HttpClient(new FakeFiles(fixtures)));
+            Directory.CreateDirectory(offline.ImportFolder);
+            File.Copy(source,Path.Combine(offline.ImportFolder,"offline.zip"));
+            var synced=await offline.Sync();
+            var localCopy=synced.Catalog.Plugins.Single(x=>x.Id==c).Latest;
+            Check(localCopy.LocalFile!=null && offline.Archive(localCopy)==localCopy.LocalFile,
+                "online catalog accepts matching local copy without downloading");
+            await offline.Fetch(localCopy);
+        }
+        await LocalImports();
         // A published catalog retains the earlier release for in-place upgrades.
         foreach (var id in new[]{a,b})
         {
@@ -103,6 +163,100 @@ internal static class ManagedCases
         }
         var provider=store.Current!.Runtimes!.Where(r=>r.Host.Version==version).MaxBy(r=>Version.Parse(r.Version))!;
         const string rank="protocolrank";
+        async Task IsolatedConflicts()
+        {
+            Open("catalog");
+            await Apply(rank,Operation.Install);
+            var runtimeBefore=Binaries();
+            var module=In(Folder+"/"+rank+"/"+Extension.Module(version));
+            var record=Read(rank).Receipt!;
+            void Put(Receipt value)=>File.WriteAllBytes(Mark(rank),JsonSerializer.SerializeToUtf8Bytes(value));
+            File.AppendAllText(module,"older test build");
+            var old=record with {ModuleHash=Hash(module)};
+            Put(old);
+            var local=Read(rank);
+            Check(local.State==Mode.Conflict && local.Message.Contains(old.ModuleHash![..10]) &&
+                local.Message.Contains(record.ModuleHash![..10]) && local.CanSwitchBuild && local.Allows(Operation.Repair) &&
+                !local.Allows(Operation.Uninstall),"same-version prerelease has explicit local switch and both digests");
+            var online=new Store(cache);
+            var index=online.Cached()!;
+            var publicState=Plugin.Select(index.Plugins.Single(entry=>entry.Id==rank),online,root).Read(root);
+            Check(publicState.State==Mode.Conflict && !publicState.Allows(Operation.Repair),
+                "published builds cannot switch to an unverified same-version replacement");
+            var before=Instance(rank);
+            await Apply(b,Operation.Install);
+            Open("module");
+            await Apply(b,Operation.Update);
+            await Apply(a,Operation.Install);
+            Check(Read(rank).State==Mode.Conflict && Read(a).State==Mode.Installed &&
+                Read(b).State==Mode.Installed && Read(c).State==Mode.Clean && before==Instance(rank) &&
+                Binaries()==runtimeBefore,"only rank marked, peer install and update keep conflict and runtime untouched");
+            await Apply(a,Operation.Uninstall);
+            await Apply(b,Operation.Uninstall);
+            Check(Binaries()==runtimeBefore && before==Instance(rank) && Read(c).Runtime?.Users==1,
+                "last healthy peer removed without retiring shared runtime");
+            Open("incompatible");
+            Check(!Read(c).Allows(Operation.UpdateRuntime),"unverified peer cannot lose runtime features");
+            Open("provider");
+            Check(Read(c).Allows(Operation.UpdateRuntime),"compatible runtime upgrade available with isolated peer");
+            Open("catalog");
+            var stale=Read(c);
+            Put(record with {ModuleHash=new string('A',64)});
+            Check(Read(rank).State==Mode.Conflict && !Read(rank).Allows(Operation.Repair) &&
+                Read(rank).Message.Contains("Plugin.dll"),"inconsistent module and receipt cannot be switched");
+            try { Pick(c).Apply(stale,Operation.Install); throw new Exception("stale conflict accepted"); }
+            catch(IOException) { Check(!File.Exists(Mark(c)),"changed conflict invalidates pending install"); }
+            Put(old with {Version="9.9.9"});
+            Check(Read(rank).Message.Contains("9.9.9") && Read(b).Allows(Operation.Install),"unlisted version isolated");
+            Put(old with {HostVersion="6.20.0"});
+            Check(Read(rank).Message.Contains("6.20.0") && Read(b).Allows(Operation.Install),"host mismatch isolated");
+            File.Delete(Mark(rank));
+            Check(Read(rank).Message.Contains("install.json") && Read(c).Allows(Operation.Install),"missing receipt isolated");
+            File.WriteAllText(Mark(rank),"{bad");
+            Check(Read(rank).State==Mode.Conflict && Read(rank).Message.Contains("格式错误"),"corrupt receipt shown");
+            await Apply(c,Operation.Install);
+            Check(File.ReadAllText(Mark(rank))=="{bad" && Read(c).State==Mode.Installed,"corrupt peer left intact");
+            await Apply(c,Operation.Uninstall);
+            Put(old);
+            var reverted=Instance(rank);
+            await Apply(rank,Operation.Repair,90);
+            Check(Instance(rank)==reverted && Read(rank).CanSwitchBuild,"failed switch restores old build");
+            await Apply(rank,Operation.Repair);
+            var kept=Directory.EnumerateDirectories(In(Folder),"preserved-*-"+rank).Single();
+            Check(Read(rank).State==Mode.Installed && Hash(module)==record.ModuleHash &&
+                Hash(Path.Combine(kept,Extension.Module(version)))==old.ModuleHash && Binaries()==runtimeBefore,
+                "explicit switch verifies new build, keeps previous folder and runtime");
+            await Apply(rank,Operation.Uninstall);
+            Restored();
+
+            await Apply(a,Operation.Install);
+            var badge=Read(a).Receipt!;
+            await Apply(c,Operation.Install);
+            var deep=Read(c).Receipt!;
+            File.WriteAllBytes(Mark(c),JsonSerializer.SerializeToUtf8Bytes(deep with {Extension=badge.Extension}));
+            Check(Read(a).State==Mode.Conflict && Read(c).State==Mode.Conflict &&
+                Read(b).Allows(Operation.Install),"two colliding slots do not block a third plugin");
+            await Apply(b,Operation.Install);
+            File.WriteAllBytes(Mark(c),JsonSerializer.SerializeToUtf8Bytes(deep));
+            var extra=In(Folder+"/training/modules/extra.dll");
+            File.WriteAllText(extra,"untracked");
+            Check(Read(b).State==Mode.Incomplete && Read(b).Message.Contains("extra.dll") &&
+                Read(a).State==Mode.Installed,"repair identifies precise extra asset");
+            File.Delete(extra);
+            var interrupted=Directory.CreateDirectory(In(Folder+"/transaction-test")).FullName;
+            File.WriteAllText(Path.Combine(interrupted,"pending.json"),"{}");
+            Check(Read(b).State==Mode.EnvironmentConflict && !Read(c).Allows(Operation.Uninstall),
+                "interrupted transaction still blocks mutations");
+            Directory.Delete(interrupted,true);
+            var sharedRecord=File.ReadAllBytes(Mark(".runtime"));
+            File.WriteAllText(Mark(".runtime"),"{bad");
+            Check(Read(b).State==Mode.EnvironmentConflict && !Read(a).Allows(Operation.Uninstall),
+                "malformed shared marker protects all writes");
+            File.WriteAllBytes(Mark(".runtime"),sharedRecord);
+            foreach(var id in new[]{a,b,c}) await Apply(id,Operation.Uninstall);
+            Restored();
+        }
+        await IsolatedConflicts();
         var named=Pick(rank).Info.Extension!;
         Check(named.Conflict(Pick(a).Info.Extension!)==null && named.Conflict(named with {Assembly="Maybe.Duplicate"})==Extension.Modes &&
             !(named with {Mode="badge"}).Valid() && !(named with {Hooks=Extension.Panel}).Valid(),"named simulation contract");
@@ -127,16 +281,27 @@ internal static class ManagedCases
             var remaining=Instance(other);
             Check(Read(rank).State==Mode.Installed && Read(a).State==Mode.Installed &&
                 File.Exists(In(Folder+"/protocolrank/Active/resource/tasks/Rank.json")), "two independent simulation modes installed");
-            string pilot=In(Folder+"/protocolrank/Pilot");
-            Check(new[]{"Engine.py","Grid.py","Shop.py","Waves.py","Layers.py","Recovery.py","Markers.npz","runtime/python/python.exe",
-                    "stronghold_maa/run_live.py","stronghold_rl_ai/data/strategy_portraits_v2.npz",
-                    "stronghold_maa/models/alphaark/alphaark_cpu.exe","stronghold_maa/models/alphaark/AlphaArk-source.zip",
-                    "LICENSE","NOTICE.md"}.All(f=>File.Exists(Path.Combine(pilot,f))),"rank offline CPU and OCR bundle");
-            string engine=Path.Combine(pilot,"stronghold_maa");
-            Check(!Directory.EnumerateFiles(Path.Combine(engine,"agent"),"packet_*.py").Any() &&
-                !File.Exists(Path.Combine(engine,"agent","stronghold_proto.py")) &&
-                !Directory.Exists(Path.Combine(engine,"packet_sidecar")) &&
-                !Directory.Exists(Path.Combine(engine,"scripts")),"rank uses visual input only");
+            bool native=Pick(rank).Info.Resources.ContainsKey("Native/RankReader.dll");
+            string payload=In(Folder+"/protocolrank/"+(native?"Decision":"Pilot"));
+            if(native)
+            {
+                Check(File.Exists(Path.Combine(payload,"alphaark_cpu.exe")) &&
+                    File.Exists(In(Folder+"/protocolrank/Native/RankReader.dll")) &&
+                    !Directory.Exists(In(Folder+"/protocolrank/Pilot")),"rank native reader and decision bundle");
+            }
+            else
+            {
+                string pilot=payload;
+                Check(new[]{"Engine.py","Grid.py","Shop.py","Waves.py","Layers.py","Recovery.py","Markers.npz","runtime/python/python.exe",
+                        "stronghold_maa/run_live.py","stronghold_rl_ai/data/strategy_portraits_v2.npz",
+                        "stronghold_maa/models/alphaark/alphaark_cpu.exe","stronghold_maa/models/alphaark/AlphaArk-source.zip",
+                        "LICENSE","NOTICE.md"}.All(f=>File.Exists(Path.Combine(pilot,f))),"rank offline CPU and OCR bundle");
+                string engine=Path.Combine(pilot,"stronghold_maa");
+                Check(!Directory.EnumerateFiles(Path.Combine(engine,"agent"),"packet_*.py").Any() &&
+                    !File.Exists(Path.Combine(engine,"agent","stronghold_proto.py")) &&
+                    !Directory.Exists(Path.Combine(engine,"packet_sidecar")) &&
+                    !Directory.Exists(Path.Combine(engine,"scripts")),"rank uses visual input only");
+            }
             if(rankFirst)
             {
                 await Apply(b,Operation.Install);
@@ -157,7 +322,7 @@ internal static class ManagedCases
                     "training update preserves rank, badge, recognition and shared binaries");
                 var peers=new[]{a,b,c}.ToDictionary(k=>k,k=>Instance(k));
                 await Apply(rank,Operation.Uninstall);
-                Check(!Directory.Exists(pilot) && peers.All(p=>p.Value==Instance(p.Key) && Read(p.Key).State==Mode.Installed)
+                Check(!Directory.Exists(payload) && peers.All(p=>p.Value==Instance(p.Key) && Read(p.Key).State==Mode.Installed)
                     && Binaries()==sharedBefore,"beta removal preserves all three peers");
                 foreach(string id in peers.Keys) await Apply(id,Operation.Uninstall);
                 Restored();
@@ -165,7 +330,7 @@ internal static class ManagedCases
                 continue;
             }
             await Apply(first,Operation.Uninstall);
-            Check(Directory.Exists(pilot)==(other==rank),"only rank owns pilot");
+            Check(Directory.Exists(payload)==(other==rank),"only rank owns pilot");
             Check(Instance(other)==remaining && sharedBefore==Binaries() && Read(other).State==Mode.Installed,
                 "uninstall preserves "+other);
             await Apply(other,Operation.Uninstall);
