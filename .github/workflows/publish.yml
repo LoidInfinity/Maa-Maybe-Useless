@@ -1,4 +1,4 @@
-name: Protocol Rank 1.0.0-beta.2 prerelease
+name: MMU 0.2.1 prerelease
 on:
   push:
     branches: [publish/mmu-v0.2.1]
@@ -16,23 +16,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Verify tag and retrieve published decision model
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Exercise update and rollback and build the online installer
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          gh release download protocolrank-v1.0.0-beta.1 --pattern 'protocolrank-v1.0.0-beta.1.zip' --dir prior
-          if ($LASTEXITCODE) {throw 'Release input missing'}
-          python -X utf8 -B release/build_rank.py prior/protocolrank-v1.0.0-beta.1.zip
-          if ($LASTEXITCODE) {throw 'Invalid package'}
-      - name: Publish verified rank package
+          ./tools/TestSelfUpdate/Run.ps1 -SelfContained
+          dotnet publish ./MaybeInstaller/maamaybeuseless.csproj -c Release -o publish -v:q
+          if ($LASTEXITCODE) {throw 'Publish failed'}
+          python -B -X utf8 MaybeInstaller/Release.py --source publish --output out
+          if ($LASTEXITCODE) {throw 'Package failed'}
+          $digest=(Get-FileHash "out/MMU-v0.2.1-win-x64.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Add-Content -Encoding utf8 release/app.md ("`nSHA-256  "+$digest)
+      - name: Publish MMU and verify the download
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $tag='protocolrank-v1.0.0-beta.2'
-          gh release create $tag "release/$tag.zip" "release/$tag.zip.sha256" --verify-tag --prerelease --title "卫戍协议规程等级 v1.0.0-beta.2 · MAA 原生识别与操控" --notes-file release/rank.md
+          $file='MMU-v0.2.1-win-x64.zip'
+          gh release create v0.2.1 "out/$file" "out/$file.sha256" --verify-tag --prerelease --title "v0.2.1 · 适配 MAA 6.24.0，支持插件自动迁移" --notes-file release/app.md
           if ($LASTEXITCODE) {throw 'Release failed'}
-          gh release download $tag --pattern "$tag.zip" --dir verify
-          if ($LASTEXITCODE -or (Get-FileHash "verify/$tag.zip").Hash -ne '6DC81327927D3F00720C0716C15236CEE0E20CE59F69C2D0E4123422ED6EF2E3') {throw 'Published hash mismatch'}
+          gh release download v0.2.1 --pattern 'MMU-v0.2.1-win-x64.zip*' --dir verify
+          if ($LASTEXITCODE) {throw 'Verification download failed'}
+          foreach ($name in @($file,"$file.sha256")) {
+            if ((Get-FileHash "out/$name").Hash -ne (Get-FileHash "verify/$name").Hash) {throw 'Published hash mismatch'}
+          }
