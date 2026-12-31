@@ -2,13 +2,13 @@
 
 MMU 是 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) 的第三方 Windows 插件管理器。可以按目录启动和关闭 MAA，查看已安装的插件，分别更新、修复或卸载它们。
 
-**[下载 MMU v0.2.0 预发行版 · Windows x64](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/download/v0.2.0/MMU-v0.2.0-win-x64.zip)**　｜　[版本说明](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/v0.2.0)　｜　[插件目录](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins)　｜　[反馈问题](https://github.com/LoidInfinity/Maa-Maybe-Useless/issues)
+**[下载 MMU v0.2.1 预发行版 · Windows x64](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/download/v0.2.1/MMU-v0.2.1-win-x64.zip)**　｜　[版本说明](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/v0.2.1)　｜　[插件目录](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins)　｜　[反馈问题](https://github.com/LoidInfinity/Maa-Maybe-Useless/issues)
 
-已发布的 v0.2.0 支持官方 Windows x64 版 **MAA v6.23.3、v6.23.4、v6.23.5**。首次使用需能访问 GitHub。压缩包仅包含管理器、使用说明和许可证。插件与共享运行环境在安装时按需下载。
+已发布的 v0.2.1 支持官方 Windows x64 版 **MAA v6.23.3、v6.23.4、v6.23.5、v6.24.0**。首次使用需能访问 GitHub。压缩包仅包含管理器、使用说明和许可证。插件与共享运行环境在安装时按需下载。
 
-> **测试版提示**　[卫戍协议规程等级](ProtocolRank/README.md) 1.0.0-beta.1 会自动挑战当前可选的最高等级，确认 20 已解锁即停。测试版可能存在未知的问题，请谨慎使用。插件包约 172 MiB，按需下载，模型仅供非商业使用。
+> **测试版提示**　[卫戍协议规程等级](ProtocolRank/Beta2/README.md) 1.0.0-beta.2 复用 MAA 原生识别与操控，AlphaArk 负责决策。插件约 25.4 MiB，模型仅限非商业使用。测试版可能存在未知问题，请谨慎使用。
 
-MMU 0.2.0 会标明插件的稳定版和测试版。安装或更新到测试版时会再次提示风险。打开「软件更新」可以查看 MMU 本身的版本和更新说明。联网版在确认后下载、校验并重启安装器，本机预览版仅手动检查。
+**从旧版升级**　可在 MMU「软件更新」中下载并校验 v0.2.1。正在使用规程等级 beta.1 的用户，请先在 MAA 6.23.x 上将插件更新到 beta.2，再升级 MAA 到 6.24.0。其余三个插件的当前版本无需重装。详见[自动迁移](#maa-升级与插件迁移)。
 
 ## 快速开始
 
@@ -21,18 +21,18 @@ MMU 0.2.0 会标明插件的稳定版和测试版。安装或更新到测试版�
 
 | 插件 | 当前版本 | 功能 |
 | --- | --- | --- |
-| [卫戍协议规程等级](ProtocolRank/README.md) | 1.0.0-beta.1 | 独立模拟冲级，解锁 20 即停。与角标补全可同时安装 |
+| [卫戍协议规程等级](ProtocolRank/Beta2/README.md) | 1.0.0-beta.2 | 独立模拟冲级，可选开局重抽和解锁 20 后继续。与角标补全可同时安装 |
 | 卫戍协议角标补全 | 1.0.1 | 独立模拟刷金色、彩色策略角标，优化商店刷新和阵容选择，支持「追随者们」 |
 | 训练室专精计划 | 1.0.1 | 按配置管理专精队列、预估材料缺口，支持随基建运行和自动合成 |
 | [深度干员识别](DeepRecognition/README.md) | 1.0.0 | 按需识别潜能、等级、精英化、技能专精和模组，保存可搜索的报告 |
 
-规程等级要求共享运行环境 v1.0.1。其余三个插件仍可使用 v1.0.0。安装器会核对各插件的最低版本、能力和独占入口。普通插件更新只替换该插件。需要升级环境时，确认框会列出变更。也可点击「更新环境」单独升级。
+规程等级要求共享运行环境 v1.0.1。其余三个插件在旧版 MAA 上仍可使用 v1.0.0。MAA 6.24.0 使用对应的共享环境 v1.0.1。安装器会核对各插件的最低版本、能力和独占入口。普通插件更新只替换该插件。需要升级环境时，确认框会列出变更。也可点击「更新环境」单独升级。
 
 ### 卫戍协议规程等级
 
-在国服默认主题、16∶9 横屏和本机 ADB 下，先处理已有存档，停在「规程」个人模拟主页或独立模拟等级页。在「小工具 → 牛杂 → 卫戍协议」选择「规程等级（解锁 20）」启动。失败会重试，每局结算后核对实际可选的最高等级。首次使用请留意运行情况。已解锁 20 的账号不会进入战斗。
+在国服默认主题、16∶9 横屏和本机 ADB 下，先处理已有存档，停在「规程」个人模拟主页或独立模拟等级页。在「小工具 → 牛杂 → 卫戍协议」选择「规程等级（解锁 20）」启动。失败会重试，每局结算后核对实际可选的最高等级。首次使用请留意运行情况。默认开启开局重抽，遇到高风险组合每局最多重抽一次。默认解锁 20 级后停止，勾选「解锁规程等级 20 后继续」会反复挑战 20 级。
 
-感谢 [AlphaArk](https://github.com/Archettto/alpha-ark) 提供决策引擎与模型，感谢 [Arknights Stronghold AI](https://github.com/bluenight258/arknights-stronghold-ai) 提供视觉、操作和 CPU 适配。[实测范围与上游许可证](ProtocolRank/README.md)
+感谢 [AlphaArk](https://github.com/Archettto/alpha-ark) 提供决策引擎与模型，感谢 [Arknights Stronghold AI](https://github.com/bluenight258/arknights-stronghold-ai) 提供 CPU 适配。[实测范围与上游许可证](ProtocolRank/Beta2/README.md)
 
 ### 卫戍协议角标补全
 
@@ -81,7 +81,11 @@ MMU 0.2.1 已为 Windows x64 MAA 6.24.0 增加四个插件的适配模块，包�
 
 ## 添加插件
 
-[主分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/main) 存放框架源码和插件开发材料，[plugins 分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins) 存放目录和常规安装包。规程等级从同仓库的独立 [Release](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/protocolrank-v1.0.0-beta.1) 获取。新版插件可以单独发布，无需重编框架。
+点击「打开本地插件目录」，将符合 MMU 协议的可信 ZIP 放在该目录第一层，再点击插件目录右上角的刷新按钮。导入后由用户选择是否安装。保留已安装版本的 ZIP 供后续核验。顶部的「已安装插件目录」用于查看当前 MAA 的插件和备份。
+
+单个插件的文件冲突会显示在对应条目中，其他无冲突的插件可以继续安装或更新。若提示共享环境异常，请先检查备份与文件完整性。
+
+[主分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/main) 存放框架源码和插件开发材料，[plugins 分支](https://github.com/LoidInfinity/Maa-Maybe-Useless/tree/plugins) 存放目录和常规安装包。规程等级从同仓库的独立 [Release](https://github.com/LoidInfinity/Maa-Maybe-Useless/releases/tag/protocolrank-v1.0.0-beta.2) 获取。新版插件可以单独发布，无需重编框架。
 
 - [框架构建与发布流程](BUILD.md) · [共享界面、插件入口与冲突处理](PLUGIN-PROTOCOL.md)
 - [界面补丁](SharedGui/Patch.ps1) · [核心补丁](MaybeCoreBuild/distribution/independent.patch) · [独立模拟资源](IndependentBuild/Independent/resource)
