@@ -1,0 +1,38 @@
+name: Protocol Rank 1.0.0-beta.2 prerelease
+on:
+  push:
+    branches: [publish/mmu-v0.2.1]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'LoidInfinity/Maa-Maybe-Useless'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify tag and retrieve published decision model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          gh release download protocolrank-v1.0.0-beta.1 --pattern 'protocolrank-v1.0.0-beta.1.zip' --dir prior
+          if ($LASTEXITCODE) {throw 'Release input missing'}
+          python -X utf8 -B release/build_rank.py prior/protocolrank-v1.0.0-beta.1.zip
+          if ($LASTEXITCODE) {throw 'Invalid package'}
+      - name: Publish verified rank package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag='protocolrank-v1.0.0-beta.2'
+          gh release create $tag "release/$tag.zip" "release/$tag.zip.sha256" --verify-tag --prerelease --title "卫戍协议规程等级 v1.0.0-beta.2 · MAA 原生识别与操控" --notes-file release/rank.md
+          if ($LASTEXITCODE) {throw 'Release failed'}
+          gh release download $tag --pattern "$tag.zip" --dir verify
+          if ($LASTEXITCODE -or (Get-FileHash "verify/$tag.zip").Hash -ne '6DC81327927D3F00720C0716C15236CEE0E20CE59F69C2D0E4123422ED6EF2E3') {throw 'Published hash mismatch'}
