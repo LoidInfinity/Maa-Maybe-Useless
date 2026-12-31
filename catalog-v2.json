@@ -1938,22 +1938,137 @@
           },
           "Bytes": 180058409,
           "Sha256": "9EFD42B4A92A9EE2051B66752076D0D7EC9430EBD298EEF95734C31A438D748A"
+        },
+        {
+          "Manifest": {
+            "Id": "protocolrank",
+            "Version": "1.0.0-beta.2",
+            "Builds": [
+              "6.23.5",
+              "6.23.4",
+              "6.23.3"
+            ],
+            "Extension": {
+              "Api": 1,
+              "Hooks": "stronghold.mode",
+              "Assembly": "Maybe.ProtocolRank",
+              "Mode": "mmu_protocol_rank"
+            },
+            "Runtime": {
+              "Minimum": "1.0.1",
+              "Features": "stronghold.rank"
+            },
+            "Baseline": {
+              "resource/tasks/StrongholdProtocol/StrongholdProtocol.json": "6B022B2F38511FA641C72F3686736B4B9977983092D379540DBC5A20279EBBE6",
+              "resource/stronghold_protocol/regulation/purchase.json": "AE2403FD148BB1D15065223AF57C3099526A817BC7D785D058C6A414F8E5A015"
+            },
+            "Resources": {
+              "Active/resource/tasks/Rank.json": "C2B51624F1C45C8D6B018727A5FDED7CC23946173587F85A7F87CE2A09F800C0",
+              "Active/resource/template/MMURankIndependent.png": "C134ACDF239D0705228C541C6C822450B520DFB73B002951C041D78FEF75FE59",
+              "Active/resource/template/MMURankPlayAmiya.png": "826B7EC199CA951D7286C5C4D9814BDBEB22936D6555BE1E30D0C285BE2AA9C7",
+              "Active/resource/template/MMURankPlayBonus.png": "0E835A05B9E9B55A5D7CD09EAC8B02DA2CD0CE8A878E89C80AF65FB9B7F73A5B",
+              "Active/resource/template/MMURankPlayEmpty.png": "C759D8C739BD08C6720DB776B1C7B81BA641BB70AA7B302F98B2738B2006BE21",
+              "Active/resource/template/MMURankPlayField.png": "958DDDB0728A6D18E51B94381D6DBFDE2408CE3468955F03CD2A686B1A088862",
+              "Active/resource/template/MMURankPlayRest.png": "D7E152BE78981260E1C6EAB24EA36A0235277638B71BCBF2E62CF0E33766E024",
+              "Active/resource/template/MMURankPlayShop.png": "A16130C238665459939A07F9605BFA055B4A3B83F1EF06A77CC93D565C64CE93",
+              "Active/resource/template/MMURankPlaybase.png": "C6342D9811BA632C87957410EED3A8F843A5B30D266A626DB09F4D917F7D26F8",
+              "Active/resource/template/MMURankPlaycalendar.png": "7DB0ED6C8CA17EC833057371DF107671903322E82247566EEF050D33907EE751",
+              "Active/resource/template/MMURankPlaychecked.png": "85D55301E91DE79A82F9AE65AD04F7BCDD0645D6564D74E14B9A9182E1573CA4",
+              "Active/resource/template/MMURankPlayclose.png": "4B339E49E7B4D0F89919C7FF83ECBD46FCCC11E743F73CAB55A757A2C6F00B3D",
+              "Active/resource/template/MMURankPlayevent.png": "F46D036BC52C24A16BEC961E7FA0A1D69F3220021D6FFEF0B5538A3E2768D80C",
+              "Active/resource/template/MMURankPlayevent_icon.png": "8F0461D8FE4D62155077C9CEF57CC3BFE7ECF4567EFC388116FD9170908F3285",
+              "Active/resource/template/MMURankPlaymanager.png": "BB77453F5DA5CD760A13EA0FA2238B5410B6314424895F456F7DD7556985C30A",
+              "Active/resource/template/MMURankPlayokay.png": "51FDE69467EE0026098F692BCC4A77E2B2E5CB3E32D424A564172471BA0AD37D",
+              "Active/resource/template/MMURankPlayplayer.png": "F19E4C7316B2A07A8A9FFC31A61C11A9AAAF60B9703D3F17C2AA1CBD883DD01D",
+              "Active/resource/template/MMURankPlayregular.png": "F29E5A2778A0246349B26D1B2327B9151A970CF92395E507161173A9823D751D",
+              "Active/resource/template/MMURankPlayresume.png": "E415F026886F92C7EABE42EDFB44773413F459555024DB9A41B1306BE62A6761",
+              "Active/resource/template/MMURankPlaysolo.png": "473DAC5AA666800B61BB85BD44B4A57D10FA482CAB2379400321A999AE80F56E",
+              "Active/resource/template/MMURankPlaysquad.png": "4B6929611ADFF154923E3AC2E0122B754181D86814695373B49DC7A48F06AA86",
+              "Active/resource/template/MMURankPlaystrategy.png": "2C90869C0D99CBABD7D610629DD146430A03841D3374D1FEF0ABFFA3FE2852F6",
+              "Active/resource/template/MMURankPlayterminal.png": "5B6D383D2F9A4C8BE2757F5E885D57C0548E26698E3A4B685307C0A771ABC58C",
+              "Active/resource/template/MMURankPlaytitle.png": "C7951EDAE03F507882689124865126D139836A67839A656E8D120DA9281654D1",
+              "Active/resource/template/MMURankStart.png": "34BEC973F9D53586397F460D8EFCA5C8742AD95C7C5E0EA3A9E602ECBB7F3554",
+              "Decision/AlphaArk-source.zip": "FF8CFC6344FEF13F61594439B80285FB151FA14274C2E7E6F48A3E39DD14A66D",
+              "Decision/LICENSE": "3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986",
+              "Decision/NOTICE.md": "303887461474EA59BCC81DBB9685EEBCF2B9B128CC92C92B98A568D900C9CB9A",
+              "Decision/README.md": "AB6AE276DF7068B30727ABA1376676F19B65353839E6F21D5D842FBCC193E2EF",
+              "Decision/SHA256SUMS": "B161688195B8DD0D0BEE7426A2C664EFD72B57A5C543BDD73628E98DA4D217E7",
+              "Decision/alphaark_cpu.exe": "DC607E265491861572E44CC4A417C68198462B1D2C2D5D1FE8597ACC6DB99D33",
+              "Decision/data/backups.json": "5FF44BA3E6C16C180D8CBEBFA8DF563A3B88395750131CA8273B64D62A4F5C25",
+              "Decision/data/bands.json": "533E175F506F088EDF7BD250174B181CC5584DCC4FB85214DEADB3B1501C7E98",
+              "Decision/data/bonds.json": "706EAD12644EFDCCC0A84BC804891A172F3529A4F431895920A18186E9B0659B",
+              "Decision/data/bosses.json": "DE7FCC46666BA37FCB82B3E895CAD66924BEF4764CD553867E26C01755024F59",
+              "Decision/data/chess.json": "F776C37B16EE541E15F9EA45D10D0101D014E246E00EBF7E0500E516CCAFD466",
+              "Decision/data/choices.json": "3A8C16F55540CA17134E733E6E37A7F8FAECF06DD1652D7DD19780D6CA57F9DC",
+              "Decision/data/config.json": "0D2FF8162EDD75549307971B5ECA4FB8A869A8B6E82BF4D0C294E48CEF0FD508",
+              "Decision/data/effects.json": "EC21491448A8F5857E5C7BB60AE0CFE4B5E6B77181BAD3F5A4D1A34D3D210102",
+              "Decision/data/enemies.json": "326A4B0406A35AFAC0F02DB806F6BC2EB058C319F59B06AD27A70752BF164DCD",
+              "Decision/data/factions.json": "4078FF1A5D0E3460BD5BA36D1AAE3074950773E60BE5812FAE55277F22AC5645",
+              "Decision/data/garrisons.json": "D5FD7BC0FA506141444617CAFBEB80DC25B805F378F04351D667CA070860227F",
+              "Decision/data/items.json": "EEFFB455924F2972D30501B86FE99E66D48036C72F8E29746F3660C43991E9AD",
+              "Decision/data/stages.json": "9D4E6135D392155DD3D95594E7F9E6A424A001583B833561B27F6AD24C147435",
+              "Decision/data/tokens.json": "35C2D6E36C5B5DD98A755E99DB10ED84DB21A292EAC29DA7CCE04C8AEEE035FA",
+              "Decision/data/tuning.json": "931253292844E51327E5273197DC03FB425BC966B65CB496F1F55F26832DA3FD",
+              "Decision/data/waves.json": "729A67324B302A4AE83EE0CCF495D390F89B8F3C762B465091DFA381C03A0794",
+              "Decision/diy_v3_1_1.json": "2BF100C53C1037ECADF8A35E181D3EEA79872073902D126F07DBCCB550C5D3FB",
+              "Decision/econ-v0.3.2": "2E51DFD217980AAD5158DC97C5221C68218AA0AA0D561CB1267A8DB8915AA41C",
+              "Decision/econ-v0.3.2.json": "B64B91AAD4E715C2234B2ABE6691124F7758AC757077980A92EE06DBD1FC7DE6",
+              "Decision/licenses/StrongholdAssistant/LICENSE": "3DDF9BE5C28FE27DAD143A5DC76EEA25222AD1DD68934A047064E56ED2FA40C5",
+              "Decision/licenses/StrongholdAssistant/LICENSE.upstream": "1C6E9E030528F12221DA1095D0CE87886AC4C48F8A553C4AB978CF37178E9B18",
+              "Decision/licenses/StrongholdAssistant/NOTICE": "63A12F05556F089BFBF6E680480D8DF8C6003E8BB202F036F19DE2479A2D6709",
+              "Decision/manifest.json": "97322CDBDF485FF887743A334DA29A4B751E73F04F44E3A20DAD2B6CB9CEC908",
+              "Decision/placement-scorer-v0.1.0.bin": "34B920377950DD3FAA16DFAB11D4A337C00A9F729DCB4034C5D5A070465D60F4",
+              "Decision/placement-v0.2.0.genrs": "F97CEF538B69E0E194A7924EF482CF2C3EC282C14700EC036704024C09BFA82A",
+              "Decision/portable.default": "4D349F90EC973AA5160BC575FE0C47425691AA5E0B3C7DE4988BE3451FAC222A",
+              "Decision/tables_v3_1_1.json": "036D2E2EA17A72A6E736A7F4C5FB995CDF5D7D3D569FB053C0174C588AC5ABCF",
+              "Decision/training/econ/full/enemy_buffs_multi_abyss.json": "1897D365C0153378D2D52DE1E44B91B3B8D1AEB56BD93E17C78A89239B22D8E3",
+              "Decision/training/econ/full/enemy_buffs_multi_abyss_1212.json": "F7A9E826BD698F6869D2313AB25E299CC340E8BD78AFA083124D633660154C21",
+              "Decision/training/econ/versions/v3_1_1/cycle_dps2.json": "B76FA6364B5332274355510998608B74A150AB8C796052E214324113A71E0E80",
+              "Decision/training/econ/versions/v3_1_1/full/vocab.json": "CE87E41DDFAEB39729CF972C4D293B4B73D4248C85B316D6C35B4FADE92A0B16",
+              "Decision/training/econ/versions/v3_1_1/loadout.json": "D8D3DDA0DEFD87616D34131576FA15E1FA5AC2A719ED73611BB35DAE2EFB7F89",
+              "Decision/training/econ/versions/v3_1_1/map.json": "B6E8D3D77D892F64BA21E8766C5667330A78BCA826D9761ACF63DA554C2502C4",
+              "Decision/training/econ/versions/v3_1_1/rates.json": "265D855E0767B422CCF273552AA5092B2D81E0C3FBD28821BF00EB5161175FAB",
+              "Decision/training/econ/versions/v3_1_1/rates_skillref.json": "DDEFDFEA337BAEFB02B18E5D05308C0A70C960F52A2BEADFCE5D904D3BF7C63C",
+              "Decision/training/econ/versions/v3_1_1/rates_user.json": "19ACA24B068396B3BE5B3CF8BD6702A88FE4CC12B7E9F35BAB2D4561AE1E43C2",
+              "Decision/training/econ/versions/v3_1_1/zones.json": "8B95A1A9F0F460EF738DA60925DFB42DEEDB7A5FAE48B56DBDB5F6702C81E637",
+              "Decision/upstream-LICENSE": "3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986",
+              "Decision/upstream-NOTICE.md": "4BDFD80C2EA78C7CC8CACB4719EBF3BC7307821C8FAEE0A830DF7B50FB7359EB",
+              "Decision/workbench-NOTICE.md": "1A8B054C416A48353B865E208D4704AEEB5D558067C6999629E24C0CA899D954",
+              "Native/RankReader.dll": "0A8F2914293B0F26754FF5DD5728FE7E5D18AE398C184EB39B33C93A1091743B",
+              "modules/6.23.3/Plugin.dll": "14350C4F59FF991951A42D92E790D5122ABC0666FF4CE28702C079B016326E59",
+              "modules/6.23.4/Plugin.dll": "CDF759B0BA519690D840398C305488C5686A96250444A704EB56A5FDB6455909",
+              "modules/6.23.5/Plugin.dll": "8D9EBCC0F735FF2105EEA65EA3210D6C7D7D81584AD035E2D4C80EFAE0DCC893"
+            }
+          },
+          "Bytes": 26653062,
+          "Sha256": "6DC81327927D3F00720C0716C15236CEE0E20CE59F69C2D0E4123422ED6EF2E3",
+          "Modules": {
+            "6.24.0": {
+              "Bytes": 352256,
+              "Sha256": "2338DE6E09452EE0B98481CB6F8A705A6B13D7D7CDEB4BF6ABD6B7BD364C72AE"
+            }
+          }
         }
       ],
       "Name": "卫戍协议规程等级",
-      "Summary": "独立模拟自动冲级 · 解锁 20 级即停",
+      "Summary": "独立模拟冲级 · MAA 原生识别和操控",
       "Details": [
         "在「小工具 → 牛杂 → 卫戍协议」增加「规程等级（解锁 20）」。可与角标补全同时安装。",
         "向高等级滑动，重复确认当前可选上限。每局根据核心盟约、敌方领袖、敌人词条和地图预览选择方案。",
-        "独立模拟结束后重新检查等级。已有 20 级时不会开始战斗。",
-        "感谢 Archettto 和 AlphaArk 贡献者开源决策引擎与模型。项目地址 https://github.com/Archettto/alpha-ark",
-        "感谢 bluenight258 及 Arknights Stronghold AI 贡献者提供实机视觉识别和 CPU 适配。"
+        "开局重抽默认开启，高风险组合每局最多重抽一次，可能节省反复挑战的时间。解锁 20 级默认停止，可勾选继续挑战。",
+        "休整时扫描棋盘，根据位置特征、详情姓名与操作回执核对阵容。",
+        "截图、界面识别与触控由 MaaCore 执行。商店批量识别复用 MAA 自带的识别库与模型。AlphaArk 只接收局面数据。",
+        "沿用 MAA 的触控设置。支持 MiniTouch 与默认 ADB 滑动时长补偿，无需安装额外的 Python 或 MaaFramework。",
+        "感谢 Archettto 和 AlphaArk 贡献者提供决策模型，项目地址 https://github.com/Archettto/alpha-ark",
+        "感谢 bluenight258 及 Arknights Stronghold AI 贡献者提供 AlphaArk CPU 适配。"
       ],
       "Help": [
         "在国服默认主题结束已有对局，停在卫戍协议「规程」主页或独立模拟的等级选择页。",
         "在 MAA 的卫戍协议模式中选择「规程等级（解锁 20）」，点击 Link Start。",
-        "仅支持本机 ADB 和 16:9 画面，包含本地 CPU 推理环境，模型限非商业用途。高风险开局每局最多重抽一次。",
-        "战败后自动重试。断线或跨日时尝试恢复原局。持续等待连接约 60 秒会尝试重启当前游戏。无法确认存档或重试用尽时停止。"
+        "两个开关按 MAA 配置分别保存。勾选继续后会反复挑战 20 级，直到手动停止或触发安全保护。",
+        "测试版可能存在未知问题，请谨慎使用。首次请在旁观察，无法确认地图、存档或操作时可能停止。",
+        "国服默认主题，16:9 画面。模型仅限非商业用途。持续等待连接约一分钟后尝试由 MAA 重启配置的客户端。",
+        "MAA 6.24.0 需要 MMU 0.2.1 和 beta.2。若仍使用 beta.1，请先更新插件，再升级 MAA。"
       ],
       "Icon": "shield"
     },
