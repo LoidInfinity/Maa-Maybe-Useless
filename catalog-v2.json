@@ -2062,7 +2062,13 @@
             }
           },
           "Bytes": 112504,
-          "Sha256": "CD7C303CE86666E7E65E988DB91ABF5C34FC06F27AF3D010756B4703640600E0"
+          "Sha256": "CD7C303CE86666E7E65E988DB91ABF5C34FC06F27AF3D010756B4703640600E0",
+          "Modules": {
+            "6.24.0": {
+              "Bytes": 5632,
+              "Sha256": "E32351DF2D1553D5B1DB7CCFB5869D0EDDC3C5D3049DBC378967CA921768C58D"
+            }
+          }
         }
       ],
       "Name": "卫戍协议角标补全",
@@ -2140,7 +2146,13 @@
             }
           },
           "Bytes": 179169,
-          "Sha256": "51205F5171C7D7AAA42BE508AF9DB1E5ABB042A5CC520FEE072A124C45AEF6B1"
+          "Sha256": "51205F5171C7D7AAA42BE508AF9DB1E5ABB042A5CC520FEE072A124C45AEF6B1",
+          "Modules": {
+            "6.24.0": {
+              "Bytes": 217600,
+              "Sha256": "B982E1E6B8E72562918C9E4D76219962216840598C3A588F49440DEB87F17713"
+            }
+          }
         }
       ],
       "Name": "训练室专精计划",
@@ -2190,7 +2202,13 @@
             }
           },
           "Bytes": 110478,
-          "Sha256": "D5BA0408C368F8D295250201AD52B4793A974C85FF0B421FCBBE31E610973397"
+          "Sha256": "D5BA0408C368F8D295250201AD52B4793A974C85FF0B421FCBBE31E610973397",
+          "Modules": {
+            "6.24.0": {
+              "Bytes": 91136,
+              "Sha256": "6EAEC4596447F70593965DD7C3666BDBEC0953429B6CB473A8FDBD44A897EB11"
+            }
+          }
         }
       ],
       "Name": "深度干员识别",
@@ -2299,6 +2317,21 @@
       "Features": "stronghold.independent,training.synthesis,operbox.deep,stronghold.rank",
       "Sha256": "517A5C09ED51147C9C097614AD26B36234BE864A00B33F0B3CBB6090C79F959C",
       "Bytes": 5450049
+    },
+    {
+      "Version": "1.0.1",
+      "Host": {
+        "Version": "6.24.0",
+        "Exe": "7E470FDA7F832C92571DEFF4E45C72A08867C4005969BBEB86F274651EE0AFA1",
+        "StockGui": "C3FAC271F6659FC1526118F18B3C2A0645DA7E191E10C217762CD6B701948FB4",
+        "StockCore": "A2DC45916BBCCF20FC543EB8F96D874CC67A5B1FA93486D0774B563695E68D36",
+        "Gui": "DAB76D72468B426A352A9D940CAEF3D75095888854501EAA41A00CD6CAE2D48F",
+        "Core": "EE868FD22AD57F5FE47C207FC35D9E5E2741CF120C70C6E3C47705E0CE21B7ED"
+      },
+      "Api": 1,
+      "Features": "stronghold.independent,training.synthesis,operbox.deep,stronghold.rank",
+      "Sha256": "CF7705752265E50413E3D6F3D32CC0AFDB6AFEE83092C014146E9BF9E6F08CDC",
+      "Bytes": 5750465
     }
   ]
 }
